@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-full.dts"
+/*
+ * RAM-test-only wiring recovered from stock DT. No confirmed module identity.
+ * First enumerate SDIO at <=25 MHz; do not guess firmware or calibration.
+ */
+/ {
+	m10-wireless-test = "stock-sdio-wiring-unconfirmed-hardware";
+	sdio_pwrseq: sdio-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		clocks = <&rk818 1>;
+		clock-names = "ext_clock";
+		reset-gpios = <&gpio0 RK_PB2 GPIO_ACTIVE_LOW>;
+		post-power-on-delay-ms = <200>;
+	};
+};
+
+&sdio0 {
+	status = "okay";
+	bus-width = <4>;
+	max-frequency = <25000000>;
+	cap-sd-highspeed;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	non-removable;
+	disable-wp;
+	vqmmc-supply = <&vcc_1v8>;
+	mmc-pwrseq = <&sdio_pwrseq>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&sdio0_bus4 &sdio0_cmd &sdio0_clk>;
+};
+
+/* UART is exposed for bounded HCI identification only; no guessed BT device. */
+&uart0 {
+	status = "okay";
+	pinctrl-0 = <&uart0_xfer &uart0_cts &uart0_rts>;
+	uart-has-rtscts;
+};

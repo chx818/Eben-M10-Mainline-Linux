@@ -1,0 +1,22 @@
+#!/bin/sh
+# Detach the M10 USB gadget around system sleep so dwc3 can suspend, then restore it.
+set -eu
+gadget=/sys/kernel/config/usb_gadget/g1
+controller=fe800000.usb
+
+case "${1:-}" in
+pre)
+	[ -e "$gadget/UDC" ] || exit 0
+	if [ -n "$(cat "$gadget/UDC" 2>/dev/null)" ]; then
+		echo '' > "$gadget/UDC" || true
+		sleep 1
+	fi
+	;;
+post)
+	[ -e "$gadget/UDC" ] || exit 0
+	[ -e /sys/class/udc/$controller ] || exit 0
+	if [ -z "$(cat "$gadget/UDC" 2>/dev/null)" ]; then
+		echo "$controller" > "$gadget/UDC" || true
+	fi
+	;;
+esac

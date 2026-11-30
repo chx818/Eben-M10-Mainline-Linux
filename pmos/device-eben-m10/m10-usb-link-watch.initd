@@ -1,0 +1,9 @@
+#!/sbin/openrc-run
+description="M10 bounded USB gadget reconnection recovery"
+command="/usr/libexec/m10-usb-link-watch"
+command_background=true
+pidfile="/run/m10-usb-link-watch.pid"
+depend() {
+	need m10-usb
+	after sshd
+}

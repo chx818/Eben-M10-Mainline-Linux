@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-camera-test.dts"
+
+/ {
+	m10-manual-test = "bounded-audio-and-rear-preview";
+};
+
+&gpio0 {
+	/* A bounded GPIO-v2 userspace owner controls the known amplifier enable. */
+	/delete-node/ speaker-amp-off;
+};
+
+&rt5651_sound {
+	simple-audio-card,widgets =
+		"Headphone", "Headphones",
+		"Speaker", "Speaker",
+		"Microphone", "Mic Jack";
+	simple-audio-card,routing =
+		"Headphones", "HPOL", "Headphones", "HPOR",
+		"Speaker", "LOUTL", "Speaker", "LOUTR",
+		"Mic Jack", "micbias1", "IN1P", "Mic Jack",
+		"IN2P", "micbias1", "IN3P", "micbias1";
+};

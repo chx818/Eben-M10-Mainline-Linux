@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-full.dts"
+
+/*
+ * Isolated UART reception experiment, matching the running Android board.
+ * Android has keep_gps_power_on, GPIO4_D5 high, and UART3 at 9600 8N1.
+ * No guessed GNSS compatible, supply voltage, or configuration commands.
+ */
+/ {
+	m10-gps-test = "stock-uart3-9600-passive-nmea";
+};
+
+&gpio4 {
+	gps-power-test {
+		gpio-hog;
+		gpios = <RK_PD5 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "gps-power-stock-always-on-test";
+	};
+};
+
+&uart3 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart3_xfer &uart3_cts &uart3_rts>;
+	current-speed = <9600>;
+};

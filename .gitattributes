@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.bin binary
+*.gz binary
+*.xz binary
+*.cpio binary
+*.dtb binary
+initramfs/busybox binary
+*.patch text eol=lf
+*.service text eol=lf
+*.sh text eol=lf

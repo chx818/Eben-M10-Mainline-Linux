@@ -1,0 +1,11 @@
+[Match]
+Name=usb0
+[Network]
+Address=172.16.42.1/24
+DHCPServer=yes
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+[DHCPServer]
+PoolOffset=2
+PoolSize=8
+EmitDNS=no

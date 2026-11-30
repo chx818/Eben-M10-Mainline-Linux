@@ -1,0 +1,38 @@
+#!/bin/sh
+# Only mixer values from the previously audible native #5 path.
+# The standard simple-amplifier DAPM driver owns the GPIO and turns it off idle.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs)" = eben-m10 ]
+modprobe snd_soc_simple_amplifier
+for count in $(seq 1 20); do
+	[ -e /dev/snd/controlC0 ] && break
+	sleep 1
+done
+mix() { amixer -q -c 0 sset "$@"; }
+mix 'LOUT L' off
+mix 'LOUT R' off
+mix 'HPO L' off
+mix 'HPO R' off
+mix 'DAC1' 150
+mix 'OUT' 31
+mix 'HP' 23
+mix 'DAC MIXL Stereo ADC' off
+mix 'DAC MIXR Stereo ADC' off
+mix 'DAC MIXL INF1' on
+mix 'DAC MIXR INF1' on
+mix 'Stereo DAC MIXL DAC L1' on
+mix 'Stereo DAC MIXR DAC R1' on
+mix 'OUT MIXL DAC L1' on
+mix 'OUT MIXR DAC R1' on
+mix 'LOUT MIX DAC L1' off
+mix 'LOUT MIX DAC R1' off
+mix 'HPO MIX DAC1' off
+mix 'LOUT DIFF' on
+mix 'Stereo DAC MIXL DAC R1' on
+mix 'Stereo DAC MIXR DAC L1' on
+mix 'OUTVOL L' on
+mix 'OUTVOL R' on
+mix 'LOUT MIX OUTVOL L' on
+mix 'LOUT MIX OUTVOL R' on
+mix 'LOUT L' on
+mix 'LOUT R' on

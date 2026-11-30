@@ -1,0 +1,2 @@
+# Allow GeoClue to read the local gpsd NMEA Unix socket.
+/run/gps-nmea.sock rw,

@@ -1,0 +1,11 @@
+[Unit]
+Description=ErenEben M10 RT5651 and speaker route
+After=systemd-modules-load.service
+Before=display-manager.service phosh.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-audio-defaults
+RemainAfterExit=yes
+TimeoutStartSec=30
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+// Generated from stock running.dtb; see tools/generate_regulators.py.
+regulators {
+	vdd_cpu_l: DCDC_REG1 {
+		regulator-name = "vdd_cpu_l";
+		regulator-min-microvolt = <750000>;
+		regulator-max-microvolt = <1350000>;
+		regulator-ramp-delay = <6001>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vdd_center: DCDC_REG2 {
+		regulator-name = "vdd_center";
+		regulator-min-microvolt = <800000>;
+		regulator-max-microvolt = <1350000>;
+		regulator-ramp-delay = <6001>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_ddr: DCDC_REG3 {
+		regulator-name = "vcc_ddr";
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_1v8: DCDC_REG4 {
+		regulator-name = "vcc_1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcca3v3_codec: LDO_REG1 {
+		regulator-name = "vcca3v3_codec";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc3v0_tp: LDO_REG2 {
+		regulator-name = "vcc3v0_tp";
+		regulator-min-microvolt = <3000000>;
+		regulator-max-microvolt = <3000000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcca1v8_codec: LDO_REG3 {
+		regulator-name = "vcca1v8_codec";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_power_on: LDO_REG4 {
+		regulator-name = "vcc_power_on";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_3v0: LDO_REG5 {
+		regulator-name = "vcc_3v0";
+		regulator-min-microvolt = <3100000>;
+		regulator-max-microvolt = <3100000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_1v5: LDO_REG6 {
+		regulator-name = "vcc_1v5";
+		regulator-min-microvolt = <1500000>;
+		regulator-max-microvolt = <1500000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc1v8_dvp: LDO_REG7 {
+		regulator-name = "vcc1v8_dvp";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc3v3_s3: LDO_REG8 {
+		regulator-name = "vcc3v3_s3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	vcc_sd: LDO_REG9 {
+		regulator-name = "vcc_sd";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+	};
+	vcc3v3_s0: SWITCH_REG {
+		regulator-name = "vcc3v3_s0";
+		regulator-always-on;
+		regulator-boot-on;
+	};
+	boost_otg: DCDC_BOOST {
+		regulator-name = "boost_otg";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+};

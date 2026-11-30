@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+# The M10 currently uses a fixed ACM+RNDIS gadget managed by m10-usb.
+# A second daemon reconfiguring the same UDC must not take ownership.
+for level in boot default; do
+	if [ -L "/etc/runlevels/$level/usb-signaller" ]; then
+		unlink "/etc/runlevels/$level/usb-signaller"
+	fi
+done
+# Start polkit in boot before default-runlevel D-Bus clients can activate a
+# competing unmanaged daemon. Its own dependency starts dbus first.
+mkdir -p /etc/runlevels/boot
+[ -L /etc/runlevels/boot/polkit ] ||
+	ln -s /etc/init.d/polkit /etc/runlevels/boot/polkit
+[ -L /etc/runlevels/boot/modemmanager ] ||
+	ln -s /etc/init.d/modemmanager /etc/runlevels/boot/modemmanager
+# Suspend is intentionally disabled in this board kernel until validated.
+# sleep-inhibitor exits immediately when /sys/power/state is empty.
+for level in boot default; do
+	if [ -L "/etc/runlevels/$level/sleep-inhibitor" ]; then
+		unlink "/etc/runlevels/$level/sleep-inhibitor"
+	fi
+done
+if [ -f /etc/inittab ]; then
+	sed -i '/^ttyS2::/d; /^ttyGS0::/d' /etc/inittab
+	printf 'ttyGS0::respawn:/sbin/getty -L 115200 ttyGS0 vt100\n' >> /etc/inittab
+fi

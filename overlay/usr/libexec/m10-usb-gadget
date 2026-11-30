@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+grep -q rockchip,rk3399-m10 /sys/firmware/devicetree/base/compatible
+config=/sys/kernel/config
+mountpoint -q "$config" || mount -t configfs configfs "$config"
+g="$config/usb_gadget/g1"
+mkdir -p "$g"
+# Mobian's mobile-usb-gadget.service builds an ECM gadget at the same path; refuse to
+# take over a foreign gadget instead of failing halfway through reconfiguration.
+if [ -e "$g/idVendor" ] && [ "$(cat "$g/idVendor")" != 0x0525 ]; then
+    echo "Refusing foreign USB gadget at $g (idVendor=$(cat "$g/idVendor"))" >&2
+    exit 1
+fi
+if [ -n "$(cat "$g/UDC")" ]; then
+    exit 0
+fi
+echo 0x0525 > "$g/idVendor"
+echo 0xa4a2 > "$g/idProduct"
+echo 0xef > "$g/bDeviceClass"
+echo 0x02 > "$g/bDeviceSubClass"
+echo 0x01 > "$g/bDeviceProtocol"
+mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409"
+echo M10MAINLINE > "$g/strings/0x409/serialnumber"
+echo ErenEben > "$g/strings/0x409/manufacturer"
+echo 'ErenEben M10 Mobian' > "$g/strings/0x409/product"
+echo 120 > "$g/configs/c.1/MaxPower"
+echo 'RNDIS and serial' > "$g/configs/c.1/strings/0x409/configuration"
+mkdir -p "$g/functions/rndis.usb0" "$g/functions/acm.usb0"
+echo 02:00:00:10:00:01 > "$g/functions/rndis.usb0/dev_addr"
+echo 02:00:00:10:00:02 > "$g/functions/rndis.usb0/host_addr"
+[ -L "$g/configs/c.1/rndis.usb0" ] || ln -s "$g/functions/rndis.usb0" "$g/configs/c.1/"
+[ -L "$g/configs/c.1/acm.usb0" ] || ln -s "$g/functions/acm.usb0" "$g/configs/c.1/"
+echo 1 > "$g/os_desc/use"
+echo 0xcd > "$g/os_desc/b_vendor_code"
+echo MSFT100 > "$g/os_desc/qw_sign"
+echo RNDIS > "$g/functions/rndis.usb0/os_desc/interface.rndis/compatible_id"
+echo 5162001 > "$g/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id"
+[ -L "$g/os_desc/c.1" ] || ln -s "$g/configs/c.1" "$g/os_desc/c.1"
+for attempt in $(seq 1 30); do
+    [ -e /sys/class/udc/fe800000.usb ] && break
+    sleep 1
+done
+test -e /sys/class/udc/fe800000.usb
+echo fe800000.usb > "$g/UDC"
+# systemd-networkd configures the address; do not require iproute2 in init.

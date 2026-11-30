@@ -1,0 +1,16 @@
+--- a/drivers/phy/rockchip/phy-rockchip-inno-usb2.c
++++ b/drivers/phy/rockchip/phy-rockchip-inno-usb2.c
+@@ -745,7 +745,12 @@
+ 			rphy->chg_type = POWER_SUPPLY_TYPE_UNKNOWN;
+ 		}
+ 
+-		if (rport->vbus_attached != vbus_attach) {
++		/*
++		 * A second bvalid event may arrive while BC1.2 detection is
++		 * still running. Do not latch the attachment before its charger
++		 * notification is ready: doing so loses the final type update.
++		 */
++		if (notify_charger && rport->vbus_attached != vbus_attach) {
+ 			rport->vbus_attached = vbus_attach;
+ 
+ 			if (notify_charger && rphy->edev) {

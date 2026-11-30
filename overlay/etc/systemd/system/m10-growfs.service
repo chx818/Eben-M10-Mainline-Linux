@@ -1,0 +1,14 @@
+[Unit]
+Description=Grow the M10 root filesystem to the full userdata partition
+ConditionPathExists=!/var/lib/m10-growfs-done
+After=local-fs.target
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-growfs
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

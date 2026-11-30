@@ -1,0 +1,6 @@
+{
+  "directory": "boot-daily-storage-v3",
+  "dtb": "rk3399-m10-mobian-gps.dtb",
+  "gps": true,
+  "storage": true
+}

@@ -1,0 +1,14 @@
+--- a/drivers/mfd/rk8xx-core.c
++++ b/drivers/mfd/rk8xx-core.c
+@@ -858,6 +858,11 @@
+ 		return dev_err_probe(dev, ret, "Failed to add irq_chip\n");
+ 
+ 	for (i = 0; i < nr_pre_init_regs; i++) {
++		if (rk808->variant == RK818_ID &&
++		    device_property_read_bool(dev, "rockchip,preserve-boot-charger-settings") &&
++		    (pre_init_reg[i].addr == RK818_USB_CTRL_REG ||
++		     pre_init_reg[i].addr == RK818_H5V_EN_REG))
++			continue;
+ 		ret = regmap_update_bits(rk808->regmap,
+ 					pre_init_reg[i].addr,
+ 					pre_init_reg[i].mask,

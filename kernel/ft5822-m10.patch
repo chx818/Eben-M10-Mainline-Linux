@@ -1,0 +1,35 @@
+--- a/drivers/input/touchscreen/edt-ft5x06.c
++++ b/drivers/input/touchscreen/edt-ft5x06.c
+@@ -25,6 +25,7 @@
+ #include <linux/irq.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/property.h>
+ #include <linux/ratelimit.h>
+ #include <linux/regmap.h>
+@@ -1261,6 +1262,16 @@
+ 	 */
+ 	regmap_read(tsdata->regmap, 0x00, &val);
+ 
++	/*
++	 * The M10's FT5822 reports vendor 0x59, shared with Evervision FT5726.
++	 * That vendor value alone selects EV_FT and swaps x/y incorrectly.
++	 * The explicit FT5822 compatible takes precedence: standard coordinates.
++	 */
++	if (of_device_is_compatible(client->dev.of_node, "focaltech,ft5822")) {
++		tsdata->version = GENERIC_FT;
++		strscpy(tsdata->name, "FocalTech FT5822", sizeof(tsdata->name));
++	}
++
+ 	edt_ft5x06_ts_set_tdata_parameters(tsdata);
+ 	edt_ft5x06_ts_set_regs(tsdata);
+ 	edt_ft5x06_ts_get_defaults(&client->dev, tsdata);
+@@ -1506,6 +1517,7 @@
+ 	{ .compatible = "evervision,ev-ft5726", .data = &edt_ft5506_data },
+ 	{ .compatible = "focaltech,ft3518", .data = &edt_ft3518_data },
+ 	{ .compatible = "focaltech,ft5426", .data = &edt_ft5506_data },
++	{ .compatible = "focaltech,ft5822", .data = &edt_ft5506_data },
+ 	{ .compatible = "focaltech,ft5452", .data = &edt_ft5452_data },
+ 	/* Note focaltech vendor prefix for compatibility with ft6236.c */
+ 	{ .compatible = "focaltech,ft6236", .data = &edt_ft6236_data },

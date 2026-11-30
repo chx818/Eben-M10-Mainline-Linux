@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-wireless-test.dts"
+/*
+ * Second RAM-only probe: keep LPO clock enabled through the standard Broadcom
+ * serdev driver. The generic BCM4329 protocol match is an identification probe,
+ * not a claim that BCM4329 silicon is installed. No production DT uses it.
+ */
+&uart0 {
+	bluetooth {
+		compatible = "brcm,bcm4329-bt";
+		clocks = <&rk818 1>;
+		clock-names = "lpo";
+		shutdown-gpios = <&gpio0 RK_PB1 GPIO_ACTIVE_HIGH>;
+		device-wakeup-gpios = <&gpio2 RK_PD2 GPIO_ACTIVE_HIGH>;
+		max-speed = <115200>;
+	};
+};

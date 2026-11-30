@@ -1,0 +1,52 @@
+--- a/arch/arm64/kernel/head.S
++++ b/arch/arm64/kernel/head.S
+@@ -82,9 +82,25 @@
+ 	 *  x20        primary_entry() .. __primary_switch()    CPU boot mode
+ 	 *  x21        primary_entry() .. start_kernel()        FDT pointer passed at boot in x0
+ 	 */
++
++	/* Local M10 debug hook: physical entry markers before enabling the MMU. */
++	.macro m10_early_stage, number
++#ifdef CONFIG_M10_EARLY_TRACE
++	mov	x15, #0x001f0000
++	add	x15, x15, #0xf000
++	mov	x16, #\number
++	str	x16, [x15, #8]
++	dc	cvac, x15
++	dsb	sy
++#endif
++	.endm
++
+ SYM_CODE_START(primary_entry)
++	m10_early_stage 4
+ 	bl	record_mmu_state
++	m10_early_stage 5
+ 	bl	preserve_boot_args
++	m10_early_stage 6
+ 
+ 	adrp	x1, early_init_stack
+ 	mov	sp, x1
+@@ -92,6 +108,7 @@
+ 	adrp	x0, __pi_init_idmap_pg_dir
+ 	mov	x1, xzr
+ 	bl	__pi_create_init_idmap
++	m10_early_stage 7
+ 
+ 	/*
+ 	 * If the page tables have been populated with non-cacheable
+@@ -119,6 +136,7 @@
+ 1:	mov	x0, x19
+ 	bl	init_kernel_el			// w0=cpu_boot_mode
+ 	mov	x20, x0
++	m10_early_stage 8
+ 
+ 	/*
+ 	 * The following calls CPU setup code, see arch/arm64/mm/proc.S for
+@@ -127,6 +145,7 @@
+ 	 * the TCR will have been set.
+ 	 */
+ 	bl	__cpu_setup			// initialise processor
++	m10_early_stage 9
+ 	b	__primary_switch
+ SYM_CODE_END(primary_entry)
+ 

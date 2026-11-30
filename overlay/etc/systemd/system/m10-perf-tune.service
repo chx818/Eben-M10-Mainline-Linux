@@ -1,0 +1,12 @@
+[Unit]
+Description=ErenEben M10 frame-time floor for CPU/GPU operating points
+After=multi-user.target
+ConditionPathExists=/etc/eben-m10-rootfs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-perf-tune
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

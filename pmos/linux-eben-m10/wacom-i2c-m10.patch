@@ -1,0 +1,115 @@
+--- a/drivers/input/touchscreen/wacom_i2c.c
++++ b/drivers/input/touchscreen/wacom_i2c.c
+@@ -7,6 +7,11 @@
+  */
+ 
+ #include <linux/bits.h>
++#include <linux/delay.h>
++#include <linux/gpio/consumer.h>
++#include <linux/input/touchscreen.h>
++#include <linux/of.h>
++#include <linux/property.h>
+ #include <linux/module.h>
+ #include <linux/input.h>
+ #include <linux/i2c.h>
+@@ -43,13 +48,14 @@
+ 	int x_max;
+ 	int y_max;
+ 	int pressure_max;
+-	char fw_version;
++	u16 fw_version;
+ };
+ 
+ struct wacom_i2c {
+ 	struct i2c_client *client;
+ 	struct input_dev *input;
+ 	u8 data[WACOM_QUERY_SIZE];
++	struct touchscreen_properties props;
+ 	bool prox;
+ 	int tool;
+ };
+@@ -114,7 +120,7 @@
+ 
+ 	error = i2c_master_recv(wac_i2c->client,
+ 				wac_i2c->data, sizeof(wac_i2c->data));
+-	if (error < 0)
++	if (error != sizeof(wac_i2c->data))
+ 		goto out;
+ 
+ 	tsw = data[3] & WACOM_TIP_SWITCH;
+@@ -135,8 +141,7 @@
+ 	input_report_key(input, wac_i2c->tool, wac_i2c->prox);
+ 	input_report_key(input, BTN_STYLUS, f1);
+ 	input_report_key(input, BTN_STYLUS2, f2);
+-	input_report_abs(input, ABS_X, x);
+-	input_report_abs(input, ABS_Y, y);
++	touchscreen_report_pos(input, &wac_i2c->props, x, y, false);
+ 	input_report_abs(input, ABS_PRESSURE, pressure);
+ 	input_sync(input);
+ 
+@@ -168,6 +173,8 @@
+ 	struct wacom_i2c *wac_i2c;
+ 	struct input_dev *input;
+ 	struct wacom_features features = { 0 };
++	struct gpio_desc *reset;
++	u32 width_mm, height_mm;
+ 	int error;
+ 
+ 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
+@@ -175,6 +182,15 @@
+ 		return -EIO;
+ 	}
+ 
++
++	reset = devm_gpiod_get_optional(dev, "reset", GPIOD_OUT_HIGH);
++	if (IS_ERR(reset))
++		return dev_err_probe(dev, PTR_ERR(reset), "reset GPIO\n");
++	if (reset) {
++		msleep(20);
++		gpiod_set_value_cansleep(reset, 0);
++		msleep(50);
++	}
+ 	error = wacom_query_device(client, &features);
+ 	if (error)
+ 		return error;
+@@ -211,6 +227,23 @@
+ 	input_set_abs_params(input, ABS_PRESSURE,
+ 			     0, features.pressure_max, 0, 0);
+ 
++
++	/*
++	 * This legacy report has axis counts but no physical size. libinput
++	 * rejects tablets whose x/y resolution is zero. Board dimensions are
++	 * an explicit local OF opt-in, recovered from the original panel DT.
++	 */
++	touchscreen_parse_properties(input, false, &wac_i2c->props);
++	if (!device_property_read_u32(dev, "wacom,physical-width-mm", &width_mm) &&
++	    !device_property_read_u32(dev, "wacom,physical-height-mm", &height_mm) &&
++	    width_mm > 0 && width_mm <= input_abs_get_max(input, ABS_X) &&
++	    height_mm > 0 && height_mm <= input_abs_get_max(input, ABS_Y)) {
++		/* Compute from the final portrait axes after inversion/swap. */
++		input_abs_set_res(input, ABS_X, DIV_ROUND_CLOSEST(input_abs_get_max(input, ABS_X), width_mm));
++		input_abs_set_res(input, ABS_Y, DIV_ROUND_CLOSEST(input_abs_get_max(input, ABS_Y), height_mm));
++		__set_bit(INPUT_PROP_DIRECT, input->propbit);
++	}
++
+ 	input_set_drvdata(input, wac_i2c);
+ 
+ 	error = devm_request_threaded_irq(dev, client->irq, NULL, wacom_i2c_irq,
+@@ -258,9 +291,16 @@
+ };
+ MODULE_DEVICE_TABLE(i2c, wacom_i2c_id);
+ 
++static const struct of_device_id wacom_i2c_of_match[] = {
++	{ .compatible = "wacom,wac-i2c-emr" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, wacom_i2c_of_match);
++
+ static struct i2c_driver wacom_i2c_driver = {
+ 	.driver	= {
+ 		.name	= "wacom_i2c",
++		.of_match_table = wacom_i2c_of_match,
+ 		.pm	= pm_sleep_ptr(&wacom_i2c_pm),
+ 	},
+ 

@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/dts-v1/;
+#include "rk3399.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/soc/rockchip,boot-mode.h>
+
+/*
+ * Bring-up only. Wiring and voltages recovered from the running Android DT.
+ * Display, charger, DVFS and suspend deliberately await hardware validation.
+ * Keep the original bootloader/DDR/ATF; never flash this DT as a bootloader DT.
+ */
+/ {
+	model = "E人E本 M10";
+	compatible = "rockchip,rk3399-m10", "rockchip,rk3399";
+
+	aliases {
+		mmc0 = &sdhci;
+		serial2 = &uart2;
+	};
+
+	chosen {
+		stdout-path = "serial2:1500000n8";
+		bootargs = "earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000n8 loglevel=8 clk_ignore_unused pd_ignore_unused regulator_ignore_unused init=/init panic=30";
+	};
+
+	/* Stock firmware excludes the secure-world range 0x08400000..0x0a200000. */
+	memory@200000 {
+		device_type = "memory";
+		reg = <0x0 0x00200000 0x0 0x08200000>,
+		      <0x0 0x0a200000 0x0 0xede00000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		/* Same low-RAM crash log region as the original Android firmware. */
+		ramoops@110000 {
+			compatible = "ramoops";
+			reg = <0x0 0x00110000 0x0 0x000f0000>;
+			record-size = <0x20000>;
+			console-size = <0x80000>;
+			pmsg-size = <0x50000>;
+		};
+		/*
+		 * Stock bootargs report uboot_logo=0x02000000@0xf5c00000.
+		 * Keep firmware scanout memory out of the page allocator until DRM
+		 * takes over. Otherwise a headless test can corrupt the old splash.
+		 */
+		framebuffer@f5c00000 {
+			reg = <0x0 0xf5c00000 0x0 0x02000000>;
+			no-map;
+		};
+	};
+
+	vcc_sys: regulator-vcc-sys {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc_sys";
+		regulator-min-microvolt = <3900000>;
+		regulator-max-microvolt = <3900000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	vcc3v3_sys: regulator-vcc3v3-sys {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc3v3_sys";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <400000>;
+	i2c-scl-rising-time-ns = <180>;
+	i2c-scl-falling-time-ns = <30>;
+
+	rk818: pmic@1c {
+		compatible = "rockchip,rk818";
+		reg = <0x1c>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <RK_PC5 IRQ_TYPE_LEVEL_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pmic_int>;
+		#clock-cells = <1>;
+		clock-output-names = "xin32k", "rk818-clkout2";
+		system-power-controller;
+		/* Local port patch: do not force the generic 2-A USB input default. */
+		rockchip,preserve-boot-charger-settings;
+		wakeup-source;
+		vcc1-supply = <&vcc_sys>;
+		vcc2-supply = <&vcc_sys>;
+		vcc3-supply = <&vcc_sys>;
+		vcc4-supply = <&vcc_sys>;
+		vcc6-supply = <&vcc_sys>;
+		vcc7-supply = <&vcc3v3_sys>;
+		vcc8-supply = <&vcc_sys>;
+		vcc9-supply = <&vcc3v3_sys>;
+
+		#include "rk3399-m10-regulators.dtsi"
+	};
+};
+
+&pmu_io_domains {
+	status = "okay";
+	pmu1830-supply = <&vcc_1v8>;
+};
+
+&io_domains {
+	status = "okay";
+	bt656-supply = <&vcc1v8_dvp>;
+	audio-supply = <&vcca1v8_codec>;
+	sdmmc-supply = <&vcc_sd>;
+	gpio1830-supply = <&vcc_3v0>;
+};
+
+&emmc_phy { status = "okay"; };
+
+&sdhci {
+	status = "okay";
+	bus-width = <8>;
+	non-removable;
+	/* Start at HS200, leaving HS400 training for later validation. */
+	mmc-hs200-1_8v;
+};
+
+&uart2 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2c_xfer>;
+};
+
+&u2phy0 { status = "okay"; };
+&u2phy0_otg { status = "okay"; };
+
+&usbdrd3_0 { status = "okay"; };
+&usbdrd_dwc3_0 {
+	status = "okay";
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+	phys = <&u2phy0_otg>;
+	phy-names = "usb2-phy";
+	/* Firmware DT uses the same USB2-only DWC3 port for ADB. */
+};
+
+&pmugrf {
+	reboot-mode {
+		compatible = "syscon-reboot-mode";
+		offset = <0x300>;
+		mode-normal = <BOOT_NORMAL>;
+		mode-loader = <BOOT_BL_DOWNLOAD>;
+		mode-bootloader = <BOOT_BL_DOWNLOAD>;
+		mode-fastboot = <BOOT_FASTBOOT>;
+		mode-recovery = <BOOT_RECOVERY>;
+	};
+};
+
+&pinctrl {
+	pmic {
+		pmic_int: pmic-int {
+			rockchip,pins = <1 RK_PC5 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+};

@@ -1,0 +1,6 @@
+# Normal upright raw y is +1g; iio-sensor-proxy expects the opposite sign.
+# Preserve x so the two landscape orientations keep their existing mapping.
+SUBSYSTEM=="iio", ATTR{name}=="lis3dh", ENV{OF_FULLNAME}=="/i2c@ff3d0000/accelerometer@19", ENV{ACCEL_MOUNT_MATRIX}="1, 0, 0; 0, -1, 0; 0, 0, -1"
+
+# This board has no wired IIO trigger. Prefer the working raw polling backend.
+SUBSYSTEM=="iio", ATTR{name}=="lis3dh", ENV{OF_FULLNAME}=="/i2c@ff3d0000/accelerometer@19", ENV{IIO_SENSOR_PROXY_TYPE}="iio-poll-accel"

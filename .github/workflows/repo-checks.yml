@@ -1,0 +1,24 @@
+name: repository checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: No secrets or private paths
+        run: python3 tools/check_release.py
+      - name: Python syntax
+        run: python3 -m py_compile tools/*.py scripts/prepare/*.py
+      - name: Shell syntax
+        run: |
+          for f in scripts/*.sh; do sh -n "$f"; done
+          sh -n initramfs/init
+      - name: GNSS assist reference test
+        run: python3 tools/test_gnss_assist.py

@@ -1,0 +1,67 @@
+--- a/drivers/iommu/rockchip-iommu.c
++++ b/drivers/iommu/rockchip-iommu.c
+@@ -19,6 +19,7 @@
+ #include <linux/list.h>
+ #include <linux/mm.h>
+ #include <linux/init.h>
++#include <linux/kernel.h>
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+@@ -112,6 +113,7 @@
+ 	struct clk_bulk_data *clocks;
+ 	int num_clocks;
+ 	bool reset_disabled;
++	bool reset_stale_boot_fault;
+ 	struct iommu_device iommu;
+ 	struct list_head node; /* entry in rk_iommu_domain.iommus */
+ 	struct iommu_domain *domain; /* domain to which iommu is attached */
+@@ -406,10 +408,39 @@
+ 	return done;
+ }
+ 
++static int rk_iommu_force_reset(struct rk_iommu *iommu);
++
+ static int rk_iommu_enable_stall(struct rk_iommu *iommu)
+ {
+ 	int ret, i;
+ 	bool val;
++
++	/*
++	 * M10 firmware leaves VOPB idle but page-faulted. PAGE_FAULT_DONE alone
++	 * does not release this hardware state (observed status 0x4b).
++	 * Keep the opt-in through early display handover, and only reset when
++	 * every bank is idle. It expires before normal userspace/runtime use.
++	 */
++	if (system_state >= SYSTEM_RUNNING)
++		iommu->reset_stale_boot_fault = false;
++	if (iommu->reset_stale_boot_fault) {
++		bool idle = true, fault = false;
++
++		for (i = 0; i < iommu->num_mmu; i++) {
++			u32 status = rk_iommu_read(iommu->bases[i], RK_MMU_STATUS);
++
++			dev_info(iommu->dev, "M10: initial MMU bank %d status %#x\n", i, status);
++			idle &= !!(status & RK_MMU_STATUS_IDLE);
++			fault |= !!(status & RK_MMU_STATUS_PAGE_FAULT_ACTIVE);
++		}
++		if (idle && fault && !iommu->reset_disabled) {
++			iommu->reset_stale_boot_fault = false;
++			dev_info(iommu->dev, "M10: resetting idle stale firmware MMU fault\n");
++			ret = rk_iommu_force_reset(iommu);
++			if (ret)
++				return ret;
++		}
++	}
+ 
+ 	if (rk_iommu_is_stall_active(iommu))
+ 		return 0;
+@@ -1259,6 +1290,8 @@
+ 
+ 	iommu->reset_disabled = device_property_read_bool(dev,
+ 					"rockchip,disable-mmu-reset");
++	iommu->reset_stale_boot_fault = device_property_read_bool(dev,
++					"eben,reset-stale-boot-fault");
+ 
+ 	/*
+ 	 * Take every clock the devicetree provides.  Most IOMMU instances

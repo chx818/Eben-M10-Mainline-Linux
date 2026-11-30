@@ -1,0 +1,23 @@
+#!/bin/sh
+# Raise the minimum CPU/GPU operating points so GTK4/Adwaita frame work fits in one vsync.
+# Measured on the M10 (2026-11-29): schedutil alone leaves the A72 cluster at 408 MHz and
+# costs ~12% dropped frames while scrolling; a 1008 MHz floor removes them. The GPU floor
+# keeps Panfrost from polling up from 200 MHz in the middle of a compositing burst.
+# Both knobs are runtime-only and revert on reboot; this unit re-applies them.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs 2>/dev/null)" = eben-m10 ] || exit 0
+
+cpu4=/sys/devices/system/cpu/cpufreq/policy4
+gpu=/sys/class/devfreq/ff9a0000.gpu
+cpuidle=/sys/devices/system/cpu/cpuidle
+
+# Only touch the A72 cluster; the A53 cluster stays fully dynamic.
+[ -w "$cpu4/scaling_min_freq" ] && echo 1008000 > "$cpu4/scaling_min_freq"
+# 800 MHz floor measured best for the Adwaita navigation transition; 500 MHz is a
+# lower-power compromise if this ever needs to be dialled back.
+[ -w "$gpu/min_freq" ] && echo 800000000 > "$gpu/min_freq"
+# 'menu' predicted wakeups beat 'teo' and the old 'ladder' on this SoC: measured 45 s
+# idle windows spent ~94% in cluster-sleep with menu vs ~83% teo and ~79% ladder.
+[ -w "$cpuidle/current_governor" ] && echo menu > "$cpuidle/current_governor" || true
+
+echo "m10-perf-tune: cpu4_min=$(cat "$cpu4/scaling_min_freq" 2>/dev/null) gpu_min=$(cat "$gpu/min_freq" 2>/dev/null) cpuidle_gov=$(cat "$cpuidle/current_governor" 2>/dev/null)"

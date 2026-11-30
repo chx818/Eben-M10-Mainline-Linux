@@ -1,0 +1,57 @@
+{
+  "product": "E人E本 M10",
+  "kernel_release": "7.3.6-m10",
+  "full_pid1_ram_boot_verified": true,
+  "permanent_ext4_boot_tested": false,
+  "device_ext4_handover_ram_verified": true,
+  "firstboot_recovery_protection_verified": false,
+  "boot_method": "M10 fixed-layout initramfs, ext4, switch_root /sbin/init",
+  "init_source_sha256": "7753563ecba93b47bb9c37b915b4b52ce119a3a16e65168b96cf37e5c3f5b29c",
+  "enter_root_sha256": "bef549d58edb9b1f766a9f84ebbaab077f4d72df2de050817b50140d1207d71f",
+  "usb_service_sha256": "df89ee00c2ffc904f9e98ccc61332272833c4c9e018851c3817d73646053fb35",
+  "kernel_sha256": "af2fc692603ccf73df51c0b37334352f6876e5305abac4d0e5fc067bb30825a9",
+  "dtb_sha256": "e7c36f61c3f4cd16444b1cc683f7f827fee6cb36d9a88c72df443acdfcb2aaf8",
+  "boot": {
+    "file": "android-postmarketos-device.img",
+    "size": 22880256,
+    "sha256": "fde7038955aef2867679e101bdd82203a7135ed86c61496085cd511b5e66ac9e",
+    "physical_lba": 122880,
+    "partition_capacity": 33554432
+  },
+  "system": {
+    "file": "pmos-eben-m10-rootfs.img",
+    "size": 3054501888,
+    "sha256": "c3a5cd6febc1efc1b391e4d41358bdf66e884e10936d410eada15d1da9863b1c",
+    "physical_lba": 811008,
+    "partition_capacity": 3221225472
+  },
+  "preserved_partitions": [
+    "uboot",
+    "trust",
+    "kernel",
+    "resource",
+    "recovery",
+    "userdata"
+  ],
+  "hardware_evidence": "analysis/device-ext4-boot-result.json",
+  "remaining": [
+    "permanent ext4 boot path",
+    "battery/charging refinement",
+    "Wi-Fi/Bluetooth hardware",
+    "camera",
+    "pen drag behavior and performance"
+  ],
+  "installation": "original root recovery; tools/migration/install_pmos_from_android.py preflight then --write",
+  "recovery_hardware_reset_experiment": {
+    "evidence": "analysis\\recovery-fallback-latest.json",
+    "passed": true,
+    "experimental_kernel_sha256": "f3af14302cad84bf9fbc148976ea36f8d7cc09debcdc53ae633822ca2a026e09",
+    "production_boot_guard_integrated": false
+  },
+  "firstboot_protection_remaining": [
+    "arm the recovery fallback in the installable boot image before mounting eMMC root",
+    "watchdog deadline with bounded filesystem shutdown and explicit success confirmation",
+    "test deadline failure and confirmation/disarm against the exact installable pair"
+  ],
+  "device_ext4_evidence": "analysis/device-ext4-boot-result.json"
+}

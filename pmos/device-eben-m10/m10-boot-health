@@ -1,0 +1,37 @@
+#!/bin/sh
+# Only a previously, explicitly confirmed build can be confirmed automatically.
+set -eu
+build_id=$(cat /etc/eben-m10-build-id)
+if [ ! -f /etc/eben-m10-boot-confirmed ] ||
+   [ "$(cat /etc/eben-m10-boot-confirmed)" != "$build_id" ]; then
+	echo "M10: first boot is awaiting explicit confirmation."
+	exit 0
+fi
+for count in $(seq 1 60); do
+	gadget_ready=no
+	for path in /config/usb_gadget/g1/UDC /config/usb_gadget/m10/UDC; do
+		if [ "$(cat "$path" 2>/dev/null)" = fe800000.usb ]; then
+			gadget_ready=yes
+			break
+		fi
+	done
+	if [ "$gadget_ready" = yes ] &&
+	   pgrep -x phoc >/dev/null &&
+	   (pgrep -x phrog >/dev/null || pgrep -x phosh >/dev/null) &&
+	   [ -s /run/sshd.pid ] &&
+	   kill -0 "$(cat /run/sshd.pid)" 2>/dev/null &&
+	   [ -c /dev/dri/renderD128 ] &&
+	   [ -r /sys/class/udc/fe800000.usb/state ]; then
+		exec /usr/sbin/m10-boot-guard confirm-existing "$build_id"
+	fi
+	if [ "$count" = 1 ] || [ "$count" = 30 ] || [ "$count" = 60 ]; then
+		echo "M10 boot health waiting: attempt=$count gadget_ready=$gadget_ready"
+		for process in phoc phrog phosh sshd sshd.pam sshd-session; do
+			pgrep -x "$process" || true
+		done
+		ls -l /dev/dri/renderD128 2>/dev/null || true
+	fi
+	sleep 1
+done
+echo "M10: boot health checks did not complete; recovery guard remains armed."
+exit 1

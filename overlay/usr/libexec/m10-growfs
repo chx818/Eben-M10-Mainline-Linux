@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Grow the 8 GiB build image to the full userdata partition exactly once.
+set -eu
+[ -f /etc/eben-m10-rootfs ] || exit 0
+[ -b /dev/mmcblk0p15 ] || exit 0
+command -v resize2fs >/dev/null 2>&1 || exit 0
+command -v dumpe2fs >/dev/null 2>&1 || exit 0
+
+sectors=$(cat /sys/class/block/mmcblk0p15/size)
+part_bytes=$((sectors * 512))
+info=$(dumpe2fs -h /dev/mmcblk0p15 2>/dev/null) || exit 0
+block_count=$(printf '%s\n' "$info" | awk -F: '/^Block count:/ {gsub(/ /, "", $2); print $2}')
+block_size=$(printf '%s\n' "$info" | awk -F: '/^Block size:/ {gsub(/ /, "", $2); print $2}')
+[ -n "$block_count" ] && [ -n "$block_size" ] || exit 0
+fs_bytes=$((block_count * block_size))
+
+if [ "$fs_bytes" -lt "$part_bytes" ]; then
+	echo "Growing rootfs: $fs_bytes -> $part_bytes bytes"
+	resize2fs /dev/mmcblk0p15
+fi
+mkdir -p /var/lib
+touch /var/lib/m10-growfs-done

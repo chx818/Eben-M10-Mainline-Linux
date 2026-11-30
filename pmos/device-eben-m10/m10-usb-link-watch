@@ -1,0 +1,76 @@
+#!/bin/sh
+# Finite retries on an enumerating data cable; optional bounded debug heartbeat.
+# A suspended link and an ordinary disconnected cable are valid conditions.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs)" = eben-m10 ]
+log=/run/m10-usb-link-watch.log
+exec >>"$log" 2>&1
+now() { cut -d . -f 1 /proc/uptime; }
+read_number() {
+	value=0
+	if [ -r "$1" ]; then read -r value < "$1" || value=0; fi
+	case "$value" in ''|*[!0-9]*) value=0 ;; esac
+	printf '%s\n' "$value"
+}
+start=$(now)
+lastgood=$start
+lasttry=0
+attempts=0
+previous=
+echo "M10 USB link watch start uptime=$start; no reboot actions"
+while :; do
+	t=$(now)
+	state=$(cat /sys/class/udc/fe800000.usb/state 2>/dev/null || echo unavailable)
+	extcon=$(cat /sys/class/extcon/extcon0/state 2>/dev/null || true)
+	data_cable=no
+	if printf '%s\n' "$extcon" | grep -qx USB=1 &&
+	   { printf '%s\n' "$extcon" | grep -qx SDP=1 ||
+	     printf '%s\n' "$extcon" | grep -qx CDP=1; }; then
+		data_cable=yes
+	fi
+	until=$(read_number /run/m10-usb-debug-until)
+	heartbeat=$(read_number /run/m10-usb-debug-heartbeat)
+	# The host must explicitly request short-lived heartbeat supervision.
+	supervised=no
+	if [ "$until" -gt "$t" ] && [ "$until" -le $((t + 900)) ] &&
+	   [ "$heartbeat" -gt 0 ]; then
+		supervised=yes
+	fi
+	valid=no
+	case "$state" in
+		configured|suspended)
+			if [ "$supervised" = no ] || [ $((t - heartbeat)) -le 45 ]; then
+				valid=yes
+			fi
+			;;
+	esac
+	if [ "$valid" = yes ]; then
+		lastgood=$t
+		# Reset the retry budget only after actual, recent host traffic.
+		if [ "$supervised" = yes ] && [ $((t - heartbeat)) -le 15 ]; then
+			attempts=0
+		fi
+	fi
+	if [ "$data_cable" = no ]; then
+		lastgood=$t
+	fi
+	if [ "$state/$data_cable/$supervised" != "$previous" ]; then
+		echo "uptime=$t state=$state data_cable=$data_cable supervised=$supervised attempts=$attempts"
+		previous=$state/$data_cable/$supervised
+	fi
+	if [ "$data_cable" = yes ] && [ $((t - lastgood)) -ge 20 ] &&
+	   [ $((t - lasttry)) -ge 60 ] && [ "$attempts" -lt 3 ]; then
+		attempts=$((attempts + 1))
+		lasttry=$t
+		echo "M10_USB_REBIND attempt=$attempts uptime=$t reason=$state heartbeat=$heartbeat"
+		dmesg | tail -n 12 || true
+		/usr/sbin/m10-usb-recover || echo "USB rebind failed; retaining bounded retry budget"
+		lastgood=$(now)
+	fi
+	# Keep all logs in RAM and bounded.
+	if [ "$(wc -c < "$log")" -gt 32768 ]; then
+		tail -n 80 "$log" > /run/m10-usb-link-watch.tail
+		cat /run/m10-usb-link-watch.tail > "$log"
+	fi
+	sleep 2
+done

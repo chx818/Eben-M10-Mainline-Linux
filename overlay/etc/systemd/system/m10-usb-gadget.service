@@ -1,0 +1,11 @@
+[Unit]
+Description=ErenEben M10 USB network and serial
+After=systemd-modules-load.service sys-kernel-config.mount
+Before=sshd.service ssh.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-usb-gadget
+RemainAfterExit=yes
+TimeoutStartSec=45
+[Install]
+WantedBy=multi-user.target

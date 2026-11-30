@@ -1,0 +1,4 @@
+# Disable Energy-Efficient Ethernet (EEE) on Realtek RTL8152B USB-Ethernet so
+# 100Mbps auto-negotiation does not drop carrier and downshift to 10Mbps.
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8152", TEST=="power/control", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="net", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="8152", RUN+="/usr/sbin/ethtool --set-eee $name eee off"

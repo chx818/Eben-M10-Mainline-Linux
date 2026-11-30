@@ -1,0 +1,28 @@
+#!/bin/sh
+# Rebind only the already configured M10 USB gadget; never reboot or switch roles.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs)" = eben-m10 ]
+g=/config/usb_gadget/g1
+[ "$(cat "$g/idVendor")" = 0x0525 ]
+[ "$(cat "$g/idProduct")" = 0xa4a2 ]
+bound=$(cat "$g/UDC")
+case "$bound" in fe800000.usb|'') ;; *) echo "Unexpected USB controller"; exit 1 ;; esac
+[ -e /sys/class/udc/fe800000.usb ]
+mkdir /run/m10-usb-recover.lock 2>/dev/null || exit 0
+on_exit() {
+	trap - EXIT HUP INT TERM
+	if [ -d "$g" ] && [ -z "$(cat "$g/UDC" 2>/dev/null)" ]; then
+		echo fe800000.usb > "$g/UDC" || true
+	fi
+	rmdir /run/m10-usb-recover.lock 2>/dev/null || true
+}
+trap on_exit EXIT HUP INT TERM
+printf '%s USB rebind requested; bound=%s\n' "$(cut -d . -f 1 /proc/uptime)" "$bound"
+if [ -n "$bound" ]; then
+	echo "" > "$g/UDC"
+fi
+sleep 2
+echo fe800000.usb > "$g/UDC"
+ip link set usb0 up
+ip addr replace 172.16.42.1/24 dev usb0
+echo "M10 USB gadget rebound; no system reboot"

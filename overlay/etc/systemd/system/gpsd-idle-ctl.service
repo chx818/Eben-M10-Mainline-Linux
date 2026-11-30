@@ -1,0 +1,8 @@
+[Unit]
+Description=Stop gpsd when all clients (GeoClue/cgps) disconnect
+BindsTo=gpsd.service
+After=gpsd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/m10-gnss-idle-watch

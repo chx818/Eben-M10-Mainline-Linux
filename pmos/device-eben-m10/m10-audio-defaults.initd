@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+description="M10 verified RT5651 speaker mixer defaults; amplifier follows DAPM"
+
+depend() {
+	need localmount
+	after modules alsa
+	before greetd
+}
+
+start() {
+	ebegin "Applying M10 speaker routing"
+	/usr/libexec/m10-audio-defaults
+	eend $?
+}

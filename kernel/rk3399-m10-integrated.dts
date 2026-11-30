@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-usba-test.dts"
+
+/ {
+	model = "ErenEben M10";
+	/delete-property/ m10-usba-test;
+	m10-integrated-candidate = "usb-a-audio-clock-firstboot";
+
+	m10-boot-fallback {
+		compatible = "eben,m10-boot-fallback";
+	};
+
+	speaker_amp: speaker-amplifier {
+		compatible = "simple-audio-amplifier";
+		sound-name-prefix = "Speaker Amp";
+		enable-gpios = <&gpio0 RK_PB3 GPIO_ACTIVE_HIGH>;
+		VCC-supply = <&vcc_sys>;
+	};
+};
+
+&gpio0 {
+	/delete-node/ speaker-amp-off;
+};
+
+&rt5651_sound {
+	simple-audio-card,aux-devs = <&speaker_amp>;
+	simple-audio-card,widgets =
+		"Headphone", "Headphones",
+		"Speaker", "Speaker";
+	simple-audio-card,routing =
+		"Headphones", "HPOL", "Headphones", "HPOR",
+		"Speaker", "Speaker Amp OUTL", "Speaker", "Speaker Amp OUTR",
+		"Speaker Amp INL", "LOUTL", "Speaker Amp INR", "LOUTR";
+};
+
+&gpio_keys {
+	power {
+		/* Capability declaration only; automatic suspend remains disabled. */
+		wakeup-source;
+	};
+};

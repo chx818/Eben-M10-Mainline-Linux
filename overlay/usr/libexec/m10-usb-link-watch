@@ -1,0 +1,90 @@
+#!/bin/sh
+# Bounded supervision of the M10 USB debug link.
+# Ported from the validated PMOS helper (m10-mainline/pmos/device-eben-m10/m10-usb-link-watch).
+# Rules kept from the original: only act while a data cable is present, never reboot,
+# never switch USB roles, never touch the charging path, keep logs in RAM and bounded.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs 2>/dev/null)" = eben-m10 ] || exit 0
+log=/run/m10-usb-link-watch.log
+exec >> "$log" 2>&1
+now() { cut -d . -f 1 /proc/uptime; }
+read_number() {
+	value=0
+	if [ -r "$1" ]; then read -r value < "$1" || value=0; fi
+	case "$value" in ''|*[!0-9]*) value=0 ;; esac
+	printf '%s\n' "$value"
+}
+# The extcon instance name differs between kernels; match on content, not name.
+extcon_state() {
+	for f in /sys/class/extcon/*/state; do
+		[ -r "$f" ] || continue
+		grep -q '^USB=' "$f" 2>/dev/null || continue
+		cat "$f"
+		return 0
+	done
+	return 1
+}
+start=$(now)
+lastgood=$start
+lasttry=0
+attempts=0
+previous=
+echo "M10 USB link watch start uptime=$start; no reboot actions"
+while :; do
+	t=$(now)
+	state=$(cat /sys/class/udc/fe800000.usb/state 2>/dev/null || echo unavailable)
+	extcon=$(extcon_state || true)
+	data_cable=no
+	if printf '%s\n' "$extcon" | grep -qx USB=1 &&
+	   { printf '%s\n' "$extcon" | grep -qx SDP=1 ||
+	     printf '%s\n' "$extcon" | grep -qx CDP=1; }; then
+		data_cable=yes
+	fi
+	until=$(read_number /run/m10-usb-debug-until)
+	heartbeat=$(read_number /run/m10-usb-debug-heartbeat)
+	# Heartbeat supervision is opt-in and time-boxed by the debug helper.
+	supervised=no
+	if [ "$until" -gt "$t" ] && [ "$until" -le $((t + 900)) ] &&
+	   [ "$heartbeat" -gt 0 ]; then
+		supervised=yes
+	fi
+	valid=no
+	case "$state" in
+		configured|suspended)
+			if [ "$supervised" = no ] ||
+			   [ $((t - heartbeat)) -le 45 ]; then
+				valid=yes
+			fi
+			;;
+	esac
+	if [ "$valid" = yes ]; then
+		lastgood=$t
+		if [ "$supervised" = yes ] && [ $((t - heartbeat)) -le 15 ]; then
+			attempts=0
+		fi
+	fi
+	# No data cable: unconfigured is expected, not a failure worth rebinding.
+	if [ "$data_cable" = no ]; then
+		lastgood=$t
+	fi
+	if [ "$state/$data_cable/$supervised" != "$previous" ]; then
+		echo "uptime=$t state=$state data_cable=$data_cable supervised=$supervised attempts=$attempts"
+		previous=$state/$data_cable/$supervised
+	fi
+	if [ "$data_cable" = yes ] && [ $((t - lastgood)) -ge 20 ] &&
+	   [ $((t - lasttry)) -ge 60 ] && [ "$attempts" -lt 3 ]; then
+		attempts=$((attempts + 1))
+		lasttry=$t
+		echo "M10_USB_REBIND attempt=$attempts uptime=$t reason=$state"
+		dmesg | tail -n 12 || true
+		/usr/libexec/m10-usb-recover ||
+			echo "USB rebind failed; retaining bounded retry budget"
+		lastgood=$(now)
+	fi
+	if [ "$(wc -c < "$log")" -gt 32768 ]; then
+		tail -n 80 "$log" > "$log.tail"
+		cat "$log.tail" > "$log"
+		rm -f "$log.tail"
+	fi
+	sleep 2
+done

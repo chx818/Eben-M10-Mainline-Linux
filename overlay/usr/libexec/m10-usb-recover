@@ -1,0 +1,35 @@
+#!/bin/sh
+# Rebind only the already configured M10 USB gadget; never reboot or switch roles.
+# Ported from the validated PMOS helper (m10-mainline/pmos/device-eben-m10/m10-usb-recover).
+# Mobian uses systemd-networkd for usb0, so this script does not set addresses itself.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs 2>/dev/null)" = eben-m10 ] || exit 0
+g=/sys/kernel/config/usb_gadget/g1
+[ -d "$g" ] || exit 1
+[ "$(cat "$g/idVendor")" = 0x0525 ]
+[ "$(cat "$g/idProduct")" = 0xa4a2 ]
+bound=$(cat "$g/UDC" 2>/dev/null || true)
+case "$bound" in
+	fe800000.usb|'') ;;
+	*) echo "Unexpected USB controller: $bound"; exit 1 ;;
+esac
+[ -e /sys/class/udc/fe800000.usb ]
+mkdir /run/m10-usb-recover.lock 2>/dev/null || exit 0
+on_exit() {
+	trap - EXIT HUP INT TERM
+	if [ -d "$g" ] && [ -z "$(cat "$g/UDC" 2>/dev/null)" ]; then
+		echo fe800000.usb > "$g/UDC" || true
+	fi
+	rmdir /run/m10-usb-recover.lock 2>/dev/null || true
+}
+trap on_exit EXIT HUP INT TERM
+printf '%s USB rebind requested; bound=%s\n' "$(cut -d . -f 1 /proc/uptime)" "$bound"
+if [ -n "$bound" ]; then
+	echo "" > "$g/UDC"
+fi
+sleep 2
+echo fe800000.usb > "$g/UDC"
+if command -v networkctl >/dev/null 2>&1; then
+	networkctl reconfigure usb0 >/dev/null 2>&1 || true
+fi
+echo "M10 USB gadget rebound; no system reboot"

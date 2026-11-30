@@ -1,0 +1,7 @@
+{
+  "FILESYSTEMS.zh-CN.md": "f27d6ea531608c9b764ef618098e40f31ff80a228c28aac4980af29d6ad70105",
+  "kernel/config-7.3.6-m10": "4305ac2c404d60e64c81dff6f965c891d5c8377872390efb1a3bf24a90be6491",
+  "kernel/daily-storage.config": "393bdfe189342f7ef1a68ff7294e67da858f57a691875de11a5678f4f9b82fb6",
+  "tools/apply-daily-storage-config.sh": "a540fbc6d5a44a94ff516c394d7da25fb9dd92245946e41055e5e6e4f142ddf2",
+  "tools/device_test_filesystems.py": "fb0032a6414540ebb0fd2280faf9c1ea4cd33f3570557707b2068a72ec47161f"
+}

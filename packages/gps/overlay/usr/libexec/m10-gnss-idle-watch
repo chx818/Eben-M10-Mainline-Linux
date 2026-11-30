@@ -1,0 +1,37 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+set -u
+
+has_clients() {
+    if systemctl list-units --plain --no-legend --state=activating,active 'gpsd-geoclue-bridge@*.service' | grep -q .; then
+        return 0
+    fi
+    if awk '$2 ~ /:0B83$/ && $4 == "01" { found=1 } END { exit !found }' /proc/net/tcp 2>/dev/null; then
+        return 0
+    fi
+    if [ -r /proc/net/tcp6 ] && awk '$2 ~ /:0B83$/ && $4 == "01" { found=1 } END { exit !found }' /proc/net/tcp6 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+idle_secs=0
+saw_client=0
+while systemctl is-active --quiet gpsd.service; do
+    if has_clients; then
+        saw_client=1
+        idle_secs=0
+    else
+        idle_secs=$((idle_secs + 2))
+        limit=15
+        if [ "$saw_client" -eq 1 ]; then
+            limit=5
+        fi
+        if [ "$idle_secs" -ge "$limit" ]; then
+            /usr/libexec/m10-gnss-cache-fix || true
+            systemctl stop --no-block gpsd.service
+            exit 0
+        fi
+    fi
+    sleep 2
+done

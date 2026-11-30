@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-manual-rear.dts"
+
+/*
+ * Separate RAM-only lens experiment. Driver is a module and must not autoload
+ * until the watchdog and stock-derived address have been checked.
+ */
+/ {
+	m10-lens-test = "stock-dw9714-readonly-address-confirmed-bounded-trial";
+	m10-codec-mclk-managed;
+
+	vcm_enable: regulator-vcm-enable {
+		compatible = "regulator-fixed";
+		regulator-name = "vcm-board-enable-gate";
+		gpio = <&gpio2 RK_PA5 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <1000>;
+		/* Gate only: no unverified programmable supply voltage. */
+	};
+};
+
+&i2c1 {
+	vcm: lens@c {
+		compatible = "dongwoon,dw9714";
+		reg = <0x0c>;
+		vcc-supply = <&vcm_enable>;
+		powerdown-gpios = <&gpio2 RK_PA6 GPIO_ACTIVE_LOW>;
+	};
+};
+
+&{/i2c@ff110000/camera@10} {
+	lens-focus = <&vcm>;
+};
+
+&rt5651_sound {
+	simple-audio-card,codec {
+		/* simple-card must own MCLK, not only read the codec clock rate. */
+		clocks = <&cru SCLK_I2S_8CH_OUT>;
+	};
+};

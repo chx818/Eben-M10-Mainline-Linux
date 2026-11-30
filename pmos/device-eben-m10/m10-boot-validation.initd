@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+description="Confirm a previously accepted M10 build after boot health checks"
+
+depend() {
+	need localmount
+	after greetd sshd m10-usb
+}
+
+start() {
+	ebegin "Checking M10 boot validation"
+	/usr/libexec/m10-boot-health
+	eend $?
+}

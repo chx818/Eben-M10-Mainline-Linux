@@ -1,0 +1,41 @@
+[
+  {
+    "kind": "time",
+    "epoch_ns": 1795824000123456000,
+    "expected_hex": "233e0402100004ea070b1c00000000ca5b07005ed0b23e04"
+  },
+  {
+    "kind": "time",
+    "epoch_ns": 1704067200000000000,
+    "expected_hex": "233e0402100004e807010100000000000000005ed0b2eb55"
+  },
+  {
+    "kind": "time",
+    "epoch_ns": 1893455999999999000,
+    "expected_hex": "233e0402100004ed070c1f173b3b18c69a3b005ed0b259e2"
+  },
+  {
+    "kind": "position",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "uncertainty_m": 10000.0,
+    "expected_hex": "233e0401100000000000000000000000000040420f00a667",
+    "synthetic_test_coordinates": true
+  },
+  {
+    "kind": "position",
+    "latitude": 37.4,
+    "longitude": -122.1,
+    "uncertainty_m": 5000.0,
+    "expected_hex": "233e04011000c00439b780c94a160000000020a107003ae6",
+    "synthetic_test_coordinates": true
+  },
+  {
+    "kind": "position",
+    "latitude": -33.86,
+    "longitude": 151.21,
+    "uncertainty_m": 30000.0,
+    "expected_hex": "233e04011000a0d0205ac05fd1eb00000000c0c62d008d33",
+    "synthetic_test_coordinates": true
+  }
+]

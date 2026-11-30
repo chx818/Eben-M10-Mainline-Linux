@@ -1,0 +1,12 @@
+[Unit]
+Description=ErenEben M10 Bluetooth discoverable/pairable defaults
+After=bluetooth.service
+Wants=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-bluetooth-visible
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

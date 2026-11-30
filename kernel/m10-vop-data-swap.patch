@@ -1,0 +1,34 @@
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_vop.h
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop.h
+@@ -105,6 +105,7 @@
+ 	struct vop_reg hdmi_en;
+ 	struct vop_reg mipi_en;
+ 	struct vop_reg mipi_dual_channel_en;
++	struct vop_reg mipi_data01_swap;
+ 	struct vop_reg rgb_en;
+ };
+ 
+--- a/drivers/gpu/drm/rockchip/rockchip_vop_reg.c
++++ b/drivers/gpu/drm/rockchip/rockchip_vop_reg.c
+@@ -921,6 +921,7 @@
+ 	.edp_en = VOP_REG(RK3399_SYS_CTRL, 0x1, 14),
+ 	.mipi_en = VOP_REG(RK3399_SYS_CTRL, 0x1, 15),
+ 	.mipi_dual_channel_en = VOP_REG(RK3399_SYS_CTRL, 0x1, 3),
++	.mipi_data01_swap = VOP_REG(RK3399_SYS_CTRL, 0x1, 17),
+ };
+ 
+ static const struct vop_common rk3399_common = {
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_vop.c
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop.c
+@@ -1427,6 +1427,11 @@
+ 		VOP_REG_SET(vop, output, mipi_en, 1);
+ 		VOP_REG_SET(vop, output, mipi_dual_channel_en,
+ 			    !!(s->output_flags & ROCKCHIP_OUTPUT_DSI_DUAL));
++		/* M10 panel wiring: preserve ordering on every modeset. */
++		if (of_property_read_bool(vop->dev->of_node,
++					  "eben,dsi-data01-swap"))
++			VOP_REG_SET(vop, output, mipi_data01_swap,
++				    !!(s->output_flags & ROCKCHIP_OUTPUT_DSI_DUAL));
+ 		break;
+ 	case DRM_MODE_CONNECTOR_DisplayPort:
+ 		VOP_REG_SET(vop, output, dp_dclk_pol, 0);

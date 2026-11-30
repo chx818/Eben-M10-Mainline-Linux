@@ -1,0 +1,220 @@
+{
+  "board": "ErenEben M10",
+  "kernel": "7.3.6-m10 #10, GPS DT",
+  "uart_baud": 9600,
+  "service_power_cycle_verified": true,
+  "gpsd_uses_readonly": true,
+  "time_hint_injected_before_gpsd": true,
+  "time_hint_receiver_ack_verified": true,
+  "coarse_location_default": false,
+  "coarse_location_last_fix_cache": true,
+  "ondemand_geoclue_socket": true,
+  "gpsd_socket_ondemand": true,
+  "network_ephemeris_not_implemented": true,
+  "coordinates_retained": false,
+  "results": {
+    "initial_5_minutes": {
+      "duration_requested": 300,
+      "messages": {
+        "VERSION": 1,
+        "DEVICES": 1,
+        "WATCH": 1,
+        "POLL": 30,
+        "TPV": 1202
+      },
+      "valid_nmea": 1839,
+      "invalid_nmea": 0,
+      "nmea_types": {
+        "GNGSA": 602,
+        "GPGSV": 301,
+        "BDGSV": 335,
+        "GNRMC": 301,
+        "GNGGA": 300
+      },
+      "max_visible_satellites": 0,
+      "max_used_satellites": 0,
+      "max_fix_mode": 1,
+      "coordinate_fields_seen": false,
+      "fix_samples": 0,
+      "devices": [
+        {
+          "path": "/dev/ttyS3",
+          "driver": "NMEA0183",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        }
+      ],
+      "coordinates_retained": false,
+      "elapsed_seconds": 300.6
+    },
+    "additional_10_minutes": {
+      "duration_requested": 600,
+      "messages": {
+        "VERSION": 1,
+        "DEVICES": 1,
+        "WATCH": 1,
+        "POLL": 60,
+        "DEVICE": 1,
+        "TPV": 2400
+      },
+      "valid_nmea": 3689,
+      "invalid_nmea": 0,
+      "nmea_types": {
+        "GNRMC": 601,
+        "GNGGA": 600,
+        "GNGSA": 1200,
+        "GPGSV": 645,
+        "BDGSV": 643
+      },
+      "max_visible_satellites": 0,
+      "max_used_satellites": 0,
+      "max_fix_mode": 1,
+      "coordinate_fields_seen": false,
+      "fix_samples": 0,
+      "devices": [
+        {
+          "path": "/dev/ttyS3",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        },
+        {
+          "path": "/dev/ttyS3",
+          "driver": "NMEA0183",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        }
+      ],
+      "coordinates_retained": false,
+      "elapsed_seconds": 600.2
+    },
+    "nmea_status_fields_30_seconds": {
+      "duration_requested": 30,
+      "messages": {
+        "VERSION": 1,
+        "DEVICES": 1,
+        "WATCH": 1,
+        "POLL": 3,
+        "TPV": 120
+      },
+      "valid_nmea": 181,
+      "invalid_nmea": 0,
+      "nmea_types": {
+        "GNGGA": 31,
+        "GNGSA": 60,
+        "GPGSV": 30,
+        "BDGSV": 30,
+        "GNRMC": 30
+      },
+      "max_visible_satellites": 0,
+      "max_used_satellites": 0,
+      "max_fix_mode": 1,
+      "coordinate_fields_seen": false,
+      "fix_samples": 0,
+      "devices": [
+        {
+          "path": "/dev/ttyS3",
+          "driver": "NMEA0183",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        }
+      ],
+      "coordinates_retained": false,
+      "max_nmea_gsv_visible": 2,
+      "max_nmea_gsa_used": 0,
+      "rmc_valid_fixes": 0,
+      "max_nmea_gga_quality": 0,
+      "elapsed_seconds": 30.0
+    },
+    "nmea_followup_150_seconds": {
+      "duration_requested": 150,
+      "messages": {
+        "VERSION": 1,
+        "DEVICES": 1,
+        "WATCH": 1,
+        "POLL": 15,
+        "TPV": 600
+      },
+      "valid_nmea": 905,
+      "invalid_nmea": 0,
+      "nmea_types": {
+        "GNRMC": 151,
+        "GNGGA": 150,
+        "GNGSA": 300,
+        "GPGSV": 150,
+        "BDGSV": 154
+      },
+      "max_visible_satellites": 0,
+      "max_used_satellites": 0,
+      "max_fix_mode": 1,
+      "coordinate_fields_seen": false,
+      "fix_samples": 0,
+      "devices": [
+        {
+          "path": "/dev/ttyS3",
+          "driver": "NMEA0183",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        }
+      ],
+      "coordinates_retained": false,
+      "max_nmea_gsv_visible": 7,
+      "max_nmea_gsa_used": 0,
+      "rmc_valid_fixes": 0,
+      "max_nmea_gga_quality": 0,
+      "elapsed_seconds": 150.1
+    },
+    "after_time_assist_3d_fix_30_seconds": {
+      "duration_requested": 30,
+      "messages": {
+        "VERSION": 1,
+        "DEVICES": 1,
+        "WATCH": 1,
+        "POLL": 3,
+        "TPV": 120,
+        "SKY": 90
+      },
+      "valid_nmea": 271,
+      "invalid_nmea": 0,
+      "nmea_types": {
+        "GNRMC": 31,
+        "GNGGA": 30,
+        "GNGSA": 60,
+        "GPGSV": 120,
+        "BDGSV": 30
+      },
+      "max_visible_satellites": 15,
+      "max_used_satellites": 6,
+      "max_fix_mode": 3,
+      "coordinate_fields_seen": true,
+      "fix_samples": 123,
+      "devices": [
+        {
+          "path": "/dev/ttyS3",
+          "driver": "NMEA0183",
+          "bps": 9600,
+          "parity": "N",
+          "stopbits": 1,
+          "readonly": "true"
+        }
+      ],
+      "coordinates_retained": false,
+      "max_nmea_gsv_visible": 15,
+      "max_nmea_gsa_used": 6,
+      "rmc_valid_fixes": 31,
+      "max_nmea_gga_quality": 1,
+      "elapsed_seconds": 30.2
+    }
+  },
+  "source_only": true,
+  "outdoor_position_fix_verified": true
+}

@@ -1,0 +1,26 @@
+# 构建产物
+/build/
+/dist/*
+!/dist/README.md
+
+# 内核/镜像中间产物
+*.img
+*.img.gz
+*.img.xz
+*.cpio.gz
+*.o
+*.ko
+*.dtb
+Image
+Image.legacy-entry
+initial-password.txt
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 本地日志与凭据
+*.log
+.env
+secrets.env

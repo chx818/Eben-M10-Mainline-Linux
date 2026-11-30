@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-full.dts"
+
+/*
+ * Independent USB-A socket: stock Host0 EHCI/OHCI + PHY0 host-port.
+ * GPIO4_PD1 high enables its fixed VBUS gate (stock Android readback: high).
+ * The separate Micro-USB DWC3 port remains peripheral for ACM/RNDIS.
+ */
+/ {
+	model = "ErenEben M10 (independent USB-A test)";
+	m10-usba-test = "host0-ehci-ohci-phy0-host-gpio4-pd1";
+
+	vcc5v0_usba: vcc5v0-usba-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc5v0_host";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpio4 RK_PD1 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&m10_usba_vbus>;
+	};
+};
+
+&pinctrl {
+	m10-usba {
+		m10_usba_vbus: host-vbus {
+			rockchip,pins = <4 RK_PD1 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
+&u2phy0_host {
+	status = "okay";
+	phy-supply = <&vcc5v0_usba>;
+};
+
+&usb_host0_ehci { status = "okay"; };
+&usb_host0_ohci { status = "okay"; };
+
+&rt5651_sound {
+	simple-audio-card,codec {
+		clocks = <&cru SCLK_I2S_8CH_OUT>;
+	};
+};

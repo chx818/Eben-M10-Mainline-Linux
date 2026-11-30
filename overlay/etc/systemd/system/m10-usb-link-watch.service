@@ -1,0 +1,15 @@
+[Unit]
+Description=ErenEben M10 USB debug link supervision
+Documentation=file:///usr/share/doc/m10-mobian/USB-DATA-RECONNECT.zh-CN.md
+After=m10-usb-gadget.service systemd-networkd.service
+Requires=m10-usb-gadget.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/m10-usb-link-watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

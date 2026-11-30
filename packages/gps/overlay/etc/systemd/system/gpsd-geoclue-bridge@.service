@@ -1,0 +1,12 @@
+[Unit]
+Description=Pipe gpsd NMEA stream to GeoClue
+Requires=gpsd.service
+After=gpsd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/gpspipe -r
+StandardInput=socket
+StandardOutput=socket
+SuccessExitStatus=1 SIGPIPE
+ExecStopPost=/usr/libexec/m10-gnss-power-ctl

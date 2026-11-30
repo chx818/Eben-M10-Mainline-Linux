@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-integrated.dts"
+
+/* UART and power wiring verified on the original ErenEben M10 firmware. */
+/ {
+	aliases {
+		serial3 = &uart3;
+	};
+};
+
+&uart3 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart3_xfer &uart3_cts &uart3_rts &m10_gps_power_pin>;
+	current-speed = <9600>;
+};
+
+&pinctrl {
+	gps {
+		m10_gps_power_pin: gps-power-pin {
+			/* GPIO4_D5 is controlled by m10-gps-power, not an always-on hog. */
+			rockchip,pins = <4 RK_PD5 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};

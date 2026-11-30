@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="M10 #7 display parameters applied after active graphical scanout"
+depend() {
+	need localmount
+	after greetd m10-usb m10-boot-validation
+}
+start() {
+	ebegin "Applying M10 #7 display parameters after graphical startup"
+	/usr/libexec/m10-display-late/apply
+	eend $?
+}

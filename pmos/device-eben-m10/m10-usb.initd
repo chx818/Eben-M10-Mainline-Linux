@@ -1,0 +1,68 @@
+#!/sbin/openrc-run
+description="Eben M10 USB serial and Windows-compatible networking"
+
+depend() {
+	need localmount
+	after modules
+	before unudhcpd.usb0 networkmanager sshd
+}
+
+start() {
+	local m10_gadget=g1 m10_path m10_udc m10_bound m10_count
+	if [ ! -d /config/usb_gadget ]; then
+		mkdir -p /config
+		mount -t configfs configfs /config || return 1
+	fi
+	# The RAM diagnostic uses m10; the installed initramfs uses g1.
+	if [ ! -d /config/usb_gadget/g1 ] && [ -d /config/usb_gadget/m10 ]; then
+		m10_gadget=m10
+	fi
+	m10_path="/config/usb_gadget/$m10_gadget"
+	if [ ! -d "$m10_path" ]; then
+		mkdir -p "$m10_path" || return 1
+		echo 0x0525 > "$m10_path/idVendor"
+		echo 0xa4a2 > "$m10_path/idProduct"
+		mkdir -p "$m10_path/strings/0x409" "$m10_path/configs/c.1/strings/0x409"
+		echo M10MAINLINE > "$m10_path/strings/0x409/serialnumber"
+		echo "ErenEben" > "$m10_path/strings/0x409/manufacturer"
+		echo "ErenEben M10" > "$m10_path/strings/0x409/product"
+		echo 120 > "$m10_path/configs/c.1/MaxPower"
+		echo "RNDIS and serial" > "$m10_path/configs/c.1/strings/0x409/configuration"
+		mkdir -p "$m10_path/functions/rndis.usb0"
+		echo 02:00:00:10:00:01 > "$m10_path/functions/rndis.usb0/dev_addr"
+		echo 02:00:00:10:00:02 > "$m10_path/functions/rndis.usb0/host_addr"
+		ln -s "$m10_path/functions/rndis.usb0" "$m10_path/configs/c.1/"
+	fi
+	[ -d "$m10_path/functions/rndis.usb0" ] || return 1
+	m10_bound=$(cat "$m10_path/UDC")
+	m10_udc=$m10_bound
+	for m10_count in $(seq 1 20); do
+		[ -n "$m10_udc" ] && break
+		m10_udc=$(ls /sys/class/udc | head -n 1)
+		[ -n "$m10_udc" ] || sleep 1
+	done
+	[ -n "$m10_udc" ] || return 1
+	ebegin "Enabling M10 USB serial and RNDIS"
+	# Unbinding an already unbound configfs gadget returns ENODEV. A fresh
+	# production boot has no existing binding, unlike the RAM diagnostic.
+	if [ -n "$m10_bound" ]; then
+		echo "" > "$m10_path/UDC" || return 1
+	fi
+	echo 0xef > "$m10_path/bDeviceClass"
+	echo 0x02 > "$m10_path/bDeviceSubClass"
+	echo 0x01 > "$m10_path/bDeviceProtocol"
+	mkdir -p "$m10_path/functions/acm.usb0"
+	[ -L "$m10_path/configs/c.1/acm.usb0" ] ||
+		ln -s "$m10_path/functions/acm.usb0" "$m10_path/configs/c.1/"
+	echo 1 > "$m10_path/os_desc/use"
+	echo 0xcd > "$m10_path/os_desc/b_vendor_code"
+	echo MSFT100 > "$m10_path/os_desc/qw_sign"
+	echo RNDIS > "$m10_path/functions/rndis.usb0/os_desc/interface.rndis/compatible_id"
+	echo 5162001 > "$m10_path/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id"
+	[ -L "$m10_path/os_desc/c.1" ] ||
+		ln -s "$m10_path/configs/c.1" "$m10_path/os_desc/c.1"
+	echo "$m10_udc" > "$m10_path/UDC" || return 1
+	ip link set usb0 up || return 1
+	ip addr replace 172.16.42.1/24 dev usb0
+	eend $?
+}

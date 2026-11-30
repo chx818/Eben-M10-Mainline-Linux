@@ -1,0 +1,78 @@
+{
+  "kernel": "Linux eben-m10 7.3.6-m10 #14 SMP PREEMPT Sat Nov 28 17:02:32 CST 2026 aarch64 GNU/Linux",
+  "external_devices_formatted": false,
+  "tests": [
+    {
+      "name": "mbr-vfat",
+      "pass": true,
+      "mounted_type": "vfat",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": "dos"
+    },
+    {
+      "name": "gpt-exfat",
+      "pass": true,
+      "mounted_type": "exfat",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": "gpt"
+    },
+    {
+      "name": "ntfs3",
+      "pass": true,
+      "mounted_type": "ntfs3",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": null
+    },
+    {
+      "name": "ntfs-userspace-fuse",
+      "pass": true,
+      "mounted_type": "fuseblk",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": null
+    },
+    {
+      "name": "ext4",
+      "pass": true,
+      "mounted_type": "ext4",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": null
+    },
+    {
+      "name": "ext2-compat",
+      "pass": true,
+      "mounted_type": "ext2",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": null
+    },
+    {
+      "name": "non-root-fuse-bindfs",
+      "pass": true,
+      "mounted_type": "fuse",
+      "uid": 1000,
+      "chinese_unicode_name_roundtrip": true,
+      "read_write": true
+    },
+    {
+      "name": "iso9660-joliet",
+      "pass": true,
+      "unicode_name_read": true,
+      "readonly": true
+    },
+    {
+      "name": "udf",
+      "pass": true,
+      "mounted_type": "udf",
+      "chinese_unicode_name_roundtrip": true,
+      "persistent_read_write": true,
+      "partition_table": null
+    }
+  ],
+  "fuse_device": true,
+  "all_passed": true
+}

@@ -1,0 +1,13 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+set -eu
+
+systemctl is-active --quiet gpsd.service || exit 0
+sleep 2
+
+if systemctl list-units --plain --no-legend --state=activating,active 'gpsd-geoclue-bridge@*.service' | grep -q .; then
+    exit 0
+fi
+
+/usr/libexec/m10-gnss-cache-fix || true
+systemctl stop --no-block gpsd.service

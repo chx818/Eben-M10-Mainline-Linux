@@ -1,0 +1,37 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+python3 - << 'PYEOF' || true
+import json, math, os, subprocess, time
+from pathlib import Path
+
+try:
+    out = subprocess.check_output(["timeout", "1.5", "gpspipe", "-w", "-n", "6"], stderr=subprocess.DEVNULL, text=True)
+except subprocess.CalledProcessError as e:
+    out = e.output or ""
+except Exception:
+    out = ""
+
+best = None
+for line in out.splitlines():
+    try:
+        obj = json.loads(line)
+    except Exception:
+        continue
+    if obj.get("class") == "TPV" and obj.get("mode", 0) >= 2:
+        lat = obj.get("lat")
+        lon = obj.get("lon")
+        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)) and math.isfinite(lat) and math.isfinite(lon):
+            best = {
+                "latitude": round(float(lat), 5),
+                "longitude": round(float(lon), 5),
+                "uncertainty_m": 50000,
+                "saved_at_unix": int(time.time()),
+            }
+
+if best is not None:
+    d = Path("/var/lib/gpsd")
+    d.mkdir(parents=True, exist_ok=True)
+    tmp = d / "last_fix.json.tmp"
+    tmp.write_text(json.dumps(best) + "\n")
+    os.replace(tmp, d / "last_fix.json")
+PYEOF

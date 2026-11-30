@@ -1,0 +1,11 @@
+[Unit]
+Description=On-demand NMEA socket for GeoClue
+Before=geoclue.service
+
+[Socket]
+ListenStream=/run/gps-nmea.sock
+SocketMode=0666
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

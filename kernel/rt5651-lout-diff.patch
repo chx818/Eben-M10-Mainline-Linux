@@ -1,0 +1,11 @@
+--- a/sound/soc/codecs/rt5651.c
++++ b/sound/soc/codecs/rt5651.c
+@@ -316,6 +316,8 @@
+ 	SOC_DOUBLE_TLV("HP Playback Volume", RT5651_HP_VOL,
+ 		RT5651_L_VOL_SFT, RT5651_R_VOL_SFT, 39, 1, out_vol_tlv),
+ 	/* OUTPUT Control */
++	SOC_SINGLE("LOUT DIFF Switch", RT5651_LOUT_CTRL2, 15, 1, 0),
++	SOC_SINGLE("LOUT DIFF", RT5651_LOUT_CTRL2, 15, 1, 0),
+ 	SOC_DOUBLE_TLV("OUT Playback Volume", RT5651_LOUT_CTRL1,
+ 		RT5651_L_VOL_SFT, RT5651_R_VOL_SFT, 39, 1, out_vol_tlv),
+ 

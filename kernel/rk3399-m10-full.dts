@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10.dts"
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/soc/rockchip,boot-mode.h>
+
+/*
+ * Expanded first-test profile. All entries are experimental until boot-tested.
+ * Touch ID 0x5822 is recorded in stock dmesg; BQ27542 was queried on hardware.
+ */
+/ {
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm0 0 25000 0>;
+		/* Conservative monotonic curve; vendor table has repeated/decreasing ends. */
+		brightness-levels = <0 4 8 12 18 26 36 48 64 80 100 120>;
+		default-brightness-level = <5>;
+		power-supply = <&vcc_sys>;
+	};
+
+	gpio_keys: gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&power_key_pin>;
+		power {
+			label = "Power";
+			linux,code = <KEY_POWER>;
+			gpios = <&gpio0 RK_PA5 GPIO_ACTIVE_LOW>;
+			debounce-interval = <50>;
+		};
+	};
+
+	adc-keys {
+		compatible = "adc-keys";
+		io-channels = <&saradc 1>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <50>;
+		/* Vendor codes are preserved even where its volume labels disagree. */
+		volume-up { linux,code = <114>; press-threshold-microvolt = <299120>; };
+		volume-down { linux,code = <115>; press-threshold-microvolt = <1760>; };
+		menu { linux,code = <59>; press-threshold-microvolt = <1312600>; };
+		home { linux,code = <102>; press-threshold-microvolt = <624630>; };
+		back { linux,code = <158>; press-threshold-microvolt = <985337>; };
+		camera { linux,code = <212>; press-threshold-microvolt = <791789>; };
+	};
+
+	rt5651_sound: rt5651-sound {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "Eben-M10-RT5651";
+		simple-audio-card,format = "i2s";
+		simple-audio-card,mclk-fs = <256>;
+		/* Headphone path only initially. Speaker amp stays off until routed/tested. */
+		simple-audio-card,widgets = "Headphone", "Headphones";
+		simple-audio-card,routing = "Headphones", "HPOL", "Headphones", "HPOR";
+		simple-audio-card,cpu { sound-dai = <&i2s0>; };
+		simple-audio-card,codec { sound-dai = <&rt5651>; };
+	};
+};
+
+&cpu_l0 { cpu-supply = <&vdd_cpu_l>; };
+&cpu_l1 { cpu-supply = <&vdd_cpu_l>; };
+&cpu_l2 { cpu-supply = <&vdd_cpu_l>; };
+&cpu_l3 { cpu-supply = <&vdd_cpu_l>; };
+&cpu_b0 { cpu-supply = <&vdd_cpu_b>; };
+&cpu_b1 { cpu-supply = <&vdd_cpu_b>; };
+
+&i2c0 {
+	vdd_cpu_b: regulator@40 {
+		compatible = "silergy,syr827";
+		reg = <0x40>;
+		vin-supply = <&vcc_sys>;
+		regulator-name = "vdd_cpu_b";
+		regulator-min-microvolt = <712500>;
+		regulator-max-microvolt = <1500000>;
+		regulator-ramp-delay = <1000>;
+		regulator-always-on;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cpu_b_vsel>;
+		vsel-gpios = <&gpio1 RK_PC1 GPIO_ACTIVE_HIGH>;
+		fcs,suspend-voltage-selector = <1>;
+	};
+	vdd_gpu: regulator@41 {
+		compatible = "silergy,syr828";
+		reg = <0x41>;
+		vin-supply = <&vcc_sys>;
+		regulator-name = "vdd_gpu";
+		regulator-min-microvolt = <735000>;
+		regulator-max-microvolt = <1400000>;
+		regulator-ramp-delay = <1000>;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&gpu_vsel>;
+		vsel-gpios = <&gpio1 RK_PB6 GPIO_ACTIVE_HIGH>;
+		fcs,suspend-voltage-selector = <1>;
+	};
+};
+
+&gpu {
+	mali-supply = <&vdd_gpu>;
+	status = "okay";
+};
+
+&i2c1 {
+	status = "okay";
+	i2c-scl-rising-time-ns = <140>;
+	i2c-scl-falling-time-ns = <30>;
+	rt5651: codec@1a {
+		compatible = "realtek,rt5651";
+		reg = <0x1a>;
+		#sound-dai-cells = <0>;
+		clocks = <&cru SCLK_I2S_8CH_OUT>;
+		clock-names = "mclk";
+		realtek,jack-detect-source = <1>;
+	};
+};
+&i2s0 { status = "okay"; };
+&gpio0 {
+	speaker-amp-off {
+		gpio-hog;
+		gpios = <RK_PB3 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "speaker-amp-disabled-until-audio-validation";
+	};
+};
+
+&i2c3 {
+	status = "okay";
+	wacom: digitizer@9 {
+		compatible = "wacom,wac-i2c-emr";
+		reg = <0x09>;
+		/* Local legacy-driver properties: panel dimensions from stock DT. */
+		wacom,physical-width-mm = <120>;
+		wacom,physical-height-mm = <160>;
+		/*
+		 * Four-corner evdev test: reports use landscape axes even though
+		 * query dimensions are portrait. Transform to x=11981-raw_y,
+		 * y=raw_x; generic inversion is applied before the axis swap.
+		 */
+		touchscreen-size-x = <15975>;
+		touchscreen-size-y = <11982>;
+		touchscreen-inverted-y;
+		touchscreen-swapped-x-y;
+		interrupt-parent = <&gpio4>;
+		interrupts = <RK_PC6 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&gpio4 RK_PC7 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&wacom_irq &wacom_reset>;
+	};
+};
+
+&i2c4 {
+	status = "okay";
+	/* DEVICE_TYPE query returned 0x0542; FW_VERSION 0x0201 on the actual M10. */
+	fuel_gauge: fuel-gauge@55 {
+		compatible = "ti,bq27542";
+		reg = <0x55>;
+	};
+	accelerometer@19 {
+		compatible = "st,lis3dh-accel";
+		reg = <0x19>;
+		/* Original driver used polling; orientation needs on-device measurement. */
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	focaltech: touchscreen@38 {
+		compatible = "focaltech,ft5822";
+		status = "okay";
+		reg = <0x38>;
+		interrupt-parent = <&gpio3>;
+		interrupts = <RK_PB5 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&gpio3 RK_PB4 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_irq &touch_reset>;
+		touchscreen-size-x = <1536>;
+		touchscreen-size-y = <2048>;
+		vcc-supply = <&vcc3v0_tp>;
+		iovcc-supply = <&vcc_1v8>;
+	};
+};
+
+&saradc {
+	status = "okay";
+	vref-supply = <&vcc_1v8>;
+};
+
+&pwm0 { status = "okay"; };
+&{/display-subsystem} { status = "okay"; };
+&vopb {
+	status = "okay";
+	/* Both physical panel halves require the opposite DSI data order. */
+	eben,dsi-data01-swap;
+	/*
+	 * The stock boot path can leave VPLL bypassed at 24 MHz. Without an
+	 * explicit display clock tree, DCLK rounds 246 MHz down to CPLL/4
+	 * (200 MHz), while DSI continues to use the 246 MHz panel timings.
+	 * Reproduce the working recovery path: CPLL/1 -> FRAC -> 246 MHz,
+	 * while preserving rk3399-base.dtsi's ACLK_VOP0 (400 MHz) and
+	 * HCLK_VOP0 (100 MHz) assigned clocks.
+	 */
+	assigned-clocks = <&cru ACLK_VOP0>, <&cru HCLK_VOP0>,
+			  <&cru DCLK_VOP0_DIV>, <&cru DCLK_VOP0_FRAC>,
+			  <&cru DCLK_VOP0>;
+	assigned-clock-parents = <0>, <0>,
+				 <&cru PLL_CPLL>, <0>, <&cru DCLK_VOP0_FRAC>;
+	assigned-clock-rates = <400000000>, <100000000>,
+			       <800000000>, <246000000>, <246000000>;
+};
+&vopb_mmu { status = "okay"; };
+&vopb_mmu {
+	/* Old U-Boot leaves this MMU faulted; clear it once before mainline use. */
+	eben,reset-stale-boot-fault;
+};
+&vopl { status = "disabled"; };
+&vopl_mmu { status = "disabled"; };
+&mipi_in_vopl { status = "disabled"; };
+&mipi1_in_vopl { status = "disabled"; };
+
+&mipi_dsi {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-master;
+	panel: panel@0 {
+		compatible = "eben,m10-panel";
+		reg = <0>;
+		backlight = <&backlight>;
+		reset-gpios = <&gpio3 RK_PB0 GPIO_ACTIVE_HIGH>;
+		avdden-gpios = <&gpio2 RK_PD3 GPIO_ACTIVE_HIGH>;
+		aveeen-gpios = <&gpio2 RK_PD4 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&panel_reset &panel_avdd &panel_avee>;
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			port@0 {
+				reg = <0>;
+				panel_in0: endpoint { remote-endpoint = <&dsi_out0>; };
+			};
+			port@1 {
+				reg = <1>;
+				panel_in1: endpoint { remote-endpoint = <&dsi_out1>; };
+			};
+		};
+	};
+};
+&mipi_dsi1 { status = "okay"; };
+&mipi_out { dsi_out0: endpoint { remote-endpoint = <&panel_in0>; }; };
+&mipi1_out { dsi_out1: endpoint { remote-endpoint = <&panel_in1>; }; };
+
+&tsadc {
+	status = "okay";
+	rockchip,hw-tshut-temp = <115000>;
+	rockchip,hw-tshut-mode = <1>;
+	rockchip,hw-tshut-polarity = <1>;
+	pinctrl-names = "init", "default", "sleep";
+	pinctrl-0 = <&otp_pin>;
+	pinctrl-1 = <&otp_out>;
+	pinctrl-2 = <&otp_pin>;
+};
+
+&pmugrf {
+	/* Allows Linux RESTART2("loader") when the running kernel is healthy. */
+	reboot-mode {
+		compatible = "syscon-reboot-mode";
+		offset = <0x300>;
+		mode-normal = <BOOT_NORMAL>;
+		mode-loader = <BOOT_BL_DOWNLOAD>;
+		mode-bootloader = <BOOT_BL_DOWNLOAD>;
+		mode-fastboot = <BOOT_FASTBOOT>;
+		mode-recovery = <BOOT_RECOVERY>;
+		/* Volatile normal-boot marker for watchdog resets in RAM tests. */
+		eben,watchdog-fallback-normal;
+	};
+};
+
+&{/watchdog@ff848000} {
+	/* The SoC reset line allows the DW driver to actually stop the timer. */
+	resets = <&cru SRST_P_WDT0>;
+};
+
+&pinctrl {
+	m10 {
+		power_key_pin: power-key { rockchip,pins = <0 RK_PA5 RK_FUNC_GPIO &pcfg_pull_up>; };
+		cpu_b_vsel: cpu-b-vsel { rockchip,pins = <1 RK_PC1 RK_FUNC_GPIO &pcfg_pull_down>; };
+		gpu_vsel: gpu-vsel { rockchip,pins = <1 RK_PB6 RK_FUNC_GPIO &pcfg_pull_down>; };
+		wacom_irq: wacom-irq { rockchip,pins = <4 RK_PC6 RK_FUNC_GPIO &pcfg_pull_up>; };
+		wacom_reset: wacom-reset { rockchip,pins = <4 RK_PC7 RK_FUNC_GPIO &pcfg_pull_up>; };
+		touch_irq: touch-irq { rockchip,pins = <3 RK_PB5 RK_FUNC_GPIO &pcfg_pull_up>; };
+		touch_reset: touch-reset { rockchip,pins = <3 RK_PB4 RK_FUNC_GPIO &pcfg_pull_none>; };
+		panel_reset: panel-reset { rockchip,pins = <3 RK_PB0 RK_FUNC_GPIO &pcfg_pull_none>; };
+		panel_avdd: panel-avdd { rockchip,pins = <2 RK_PD3 RK_FUNC_GPIO &pcfg_pull_none>; };
+		panel_avee: panel-avee { rockchip,pins = <2 RK_PD4 RK_FUNC_GPIO &pcfg_pull_none>; };
+	};
+};

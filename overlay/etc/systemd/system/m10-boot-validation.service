@@ -1,0 +1,9 @@
+[Unit]
+Description=Confirm previously accepted M10 Mobian build
+After=ssh.service m10-usb-gadget.service phosh.service display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/m10-boot-health
+TimeoutStartSec=110
+[Install]
+WantedBy=multi-user.target

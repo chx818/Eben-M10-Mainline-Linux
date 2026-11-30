@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-full.dts"
+
+/*
+ * Dual-role capable kernel preparation. Stay peripheral while connected to
+ * the computer: no unverified regulator/OTG supply or role policy is added.
+ * Camera nodes and lens experiments are deliberately absent from this profile.
+ */
+/ {
+	m10-usb-host-preparation = "dual-role-kernel-peripheral-until-vbus-reviewed";
+	model = "ErenEben M10 (USB Host preparation)";
+};
+
+&usbdrd_dwc3_0 {
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+};
+
+&rt5651_sound {
+	simple-audio-card,codec {
+		clocks = <&cru SCLK_I2S_8CH_OUT>;
+	};
+};

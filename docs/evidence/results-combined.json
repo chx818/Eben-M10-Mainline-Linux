@@ -1,0 +1,37 @@
+{
+  "tag": "combined",
+  "timestamp": "2026-11-29 17:36:14",
+  "sections": {
+    "identity": {
+      "uname": "7.3.6-m10",
+      "uptime": "17:36:15 up 1 min,  2 users,  load average: 3.67, 1.24, 0.44",
+      "boot_id": "306c45e7-b9d4-45b0-9e6e-7932b0c198b7",
+      "cmdline": "earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000n8 loglevel=8 clk_ignore_unused pd_ignore_unused regulator_ignore_unused init=/init panic=30 blkdevparts=mmcblk0:4194304@8388608(uboot),4194304@12582912(trust),4194304@16777216(misc),16777216@20971520(resource),25165824@37748736(kernel),335544",
+      "fallback_mode": "0x5242c300",
+      "watchdog": "inactive"
+    },
+    "cpuidle": {
+      "driver": "psci_idle",
+      "states": "state0 name=WFI desc=ARM WFI usage=6820 time_us=5195124 disable=0\nstate1 name=cpu-sleep desc=cpu-sleep usage=11340 time_us=14399249 disable=0\nstate2 name=cluster-sleep desc=cluster-sleep usage=33607 time_us=25920635 disable=0"
+    },
+    "thermal": "bq27542-0=28000\ncpu-thermal=50000\ngpu-thermal=48125\ncooling devfreq-ff9a0000.gpu=0",
+    "power_supply": "/sys/class/power_supply/bq27542-0/current_now:-890000\n/sys/class/power_supply/bq27542-0/voltage_now:3858000",
+    "gpu_devfreq": "governor=simple_ondemand\ncur_freq=800000000\nmin_freq=800000000",
+    "modules": "Module ccm crc_ccitt eben_m10_rk818_monitor libarc4 mac80211 rockchip_vdec rt2800lib rt2800usb rt2x00lib rt2x00usb v4l2_h264 v4l2_mem2mem v4l2_vp9 videobuf2_common videobuf2_dma_contig videobuf2_memops videobuf2_v4l2",
+    "video_devices": "/dev/video0",
+    "cpuidle_idle30s": {
+      "before_us": [
+        "5310910",
+        "14679608",
+        "26566152"
+      ],
+      "after_us": [
+        "6001532",
+        "19685904",
+        "49579061"
+      ]
+    },
+    "thermal_after_idle": "bq27542-0=28000\ncpu-thermal=41666\ngpu-thermal=42777"
+  },
+  "host": "$M10_HOST"
+}

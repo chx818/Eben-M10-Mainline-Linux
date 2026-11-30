@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-camera-test.dts"
+/ {
+	m10-camera-test = "gc2375-chip-id-and-bounded-stream";
+};
+&{/i2c@ff110000/camera@10} { status = "disabled"; };
+&rear_sensor_out { /delete-property/ remote-endpoint; };
+&gpio2 {
+	camera-rear-reset-release {
+		/delete-property/ output-low;
+		output-high;
+	};
+	camera-rear-standby-release {
+		/delete-property/ output-high;
+		output-low;
+	};
+	camera-front-standby {
+		/delete-property/ output-high;
+		output-low;
+	};
+};
+&i2c1 {
+	camera@37 {
+		compatible = "eben,m10-gc2375-test";
+		reg = <0x37>;
+		clocks = <&cru SCLK_CIF_OUT>;
+		assigned-clocks = <&cru SCLK_CIF_OUT>;
+		assigned-clock-rates = <24000000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cif_clkouta>;
+		camera-supply = <&camera_enable>;
+		port {
+			front_sensor_out: endpoint {
+				remote-endpoint = <&rear_isp_in>;
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <338000000>;
+			};
+		};
+	};
+};
+&rear_isp_in {
+	remote-endpoint = <&front_sensor_out>;
+	data-lanes = <1>;
+};

@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+#include "rk3399-m10-full.dts"
+/*
+ * Separate RAM experiment, no ISP stream enabled.
+ * GPIO levels measured during stock secure camera preview:
+ * rear power PB1=0, reset PB2=0, standby PA7=1; front standby PB4=1.
+ * Stock sensor metadata lists 8-bit addresses 0x20 and 0x34. Probe only 0x10:
+ * 0x1a is already occupied by the RT5651 codec on this board.
+ */
+/ {
+	m10-camera-test = "imx258-chip-id-only-no-stream";
+	camera_enable: regulator-camera-enable {
+		compatible = "regulator-fixed";
+		regulator-name = "camera-board-power-enable";
+		/* This is the board enable gate, not a programmable voltage rail. */
+		gpio = <&gpio2 RK_PB1 GPIO_ACTIVE_LOW>;
+		startup-delay-us = <5000>;
+		off-on-delay-us = <10000>;
+	};
+};
+
+&gpio2 {
+	camera-rear-reset-release {
+		gpio-hog;
+		gpios = <RK_PB2 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "camera-test-rear-reset-released";
+	};
+	camera-rear-standby-release {
+		gpio-hog;
+		gpios = <RK_PA7 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "camera-test-rear-standby-released";
+	};
+	camera-front-standby {
+		gpio-hog;
+		gpios = <RK_PB4 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "camera-test-front-standby";
+	};
+};
+
+&i2c1 {
+	clock-frequency = <100000>;
+	camera@10 {
+		compatible = "sony,imx258";
+		reg = <0x10>;
+		clocks = <&cru SCLK_CIF_OUT>;
+		assigned-clocks = <&cru SCLK_CIF_OUT>;
+		assigned-clock-rates = <24000000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cif_clkouta>;
+		/* Shared enable of fixed board LDOs; no regulator voltage writes. */
+		vana-supply = <&camera_enable>;
+		vdig-supply = <&camera_enable>;
+		vif-supply = <&camera_enable>;
+		rotation = <90>;
+		port {
+			rear_sensor_out: endpoint {
+				remote-endpoint = <&rear_isp_in>;
+				data-lanes = <1 2 3 4>;
+				clock-noncontinuous;
+				link-frequencies = /bits/ 64 <636000000 321000000>;
+			};
+		};
+	};
+};
+
+&mipi_dphy_rx0 { status = "okay"; };
+&isp0 { status = "okay"; };
+&isp0_mmu { status = "okay"; };
+&{/isp0@ff910000/ports/port@0} {
+	rear_isp_in: endpoint@0 {
+		reg = <0>;
+		remote-endpoint = <&rear_sensor_out>;
+		data-lanes = <1 2 3 4>;
+	};
+};

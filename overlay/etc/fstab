@@ -1,0 +1,3 @@
+# Root is mounted by the M10 guarded initramfs.
+# Mobian uses the explicitly approved userdata partition.
+LABEL=mobian_m10 / ext4 defaults 0 1

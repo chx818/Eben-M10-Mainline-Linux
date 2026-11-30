@@ -1,0 +1,103 @@
+pkgname=linux-eben-m10
+pkgver=7.3.6
+pkgrel=0
+pkgdesc="Mainline kernel with experimental E人E本 M10 hardware support"
+url="https://kernel.org"
+license="GPL-2.0-only"
+arch="aarch64"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="bash bc bison flex openssl-dev elfutils-dev perl python3 postmarketos-installkernel linux-headers"
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
+	config-m10.aarch64
+	rk3399-m10.dts
+	rk3399-m10-full.dts
+	rk3399-m10-regulators.dtsi
+	panel-eben-m10.c
+	wacom-i2c-m10.patch
+	ft5822-m10.patch
+	rk818-preserve-charger-m10.patch
+	iommu-m10-boot-fault.patch
+	m10-early-trace.patch
+	watchdog-normal-m10.patch
+	reboot-loader.c
+	rk818-usb-monitor.c
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/rk818-usb-monitor.c" drivers/power/supply/eben-m10-rk818-monitor.c
+	printf '\nobj-$(CONFIG_CHARGER_EBEN_M10_MONITOR) += eben-m10-rk818-monitor.o\n' >> drivers/power/supply/Makefile
+	cat >> drivers/power/supply/Kconfig <<'EOF'
+
+config CHARGER_EBEN_M10_MONITOR
+	tristate "Eben M10 read-only RK818 USB power monitor"
+	depends on I2C && MFD_RK8XX_I2C
+EOF
+	cat >> arch/arm64/Kconfig.debug <<'EOF'
+
+config M10_EARLY_TRACE
+	bool "M10 reserved RAM early boot tracing"
+	depends on ARM64
+EOF
+	cp "$srcdir"/rk3399-m10*.dts* arch/arm64/boot/dts/rockchip/
+	cp "$srcdir/panel-eben-m10.c" drivers/gpu/drm/panel/
+	printf '\nobj-$(CONFIG_DRM_PANEL_EBEN_M10) += panel-eben-m10.o\n' >> drivers/gpu/drm/panel/Makefile
+	cat >> drivers/gpu/drm/panel/Kconfig <<'EOF'
+
+config DRM_PANEL_EBEN_M10
+	tristate "Eben M10 dual-DSI panel"
+	depends on OF && DRM_MIPI_DSI && BACKLIGHT_CLASS_DEVICE
+EOF
+	cat >> sound/soc/rockchip/Kconfig <<'EOF'
+
+config SND_SOC_EBEN_M10
+	bool "Eben M10 RT5651"
+	depends on SND_SOC && I2C
+	select SND_SOC_RT5651
+	select SND_SOC_RL6231
+	select SND_SIMPLE_CARD
+EOF
+	printf '\ndtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-m10-full.dtb\n' >> arch/arm64/boot/dts/rockchip/Makefile
+	cp "$srcdir/config-m10.aarch64" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH=arm64 CC="${CC:-gcc}" HOSTCC=gcc olddefconfig
+	make ARCH=arm64 CC="${CC:-gcc}" HOSTCC=gcc Image rockchip/rk3399-m10-full.dtb modules
+	${CC:-gcc} -Os "$srcdir/reboot-loader.c" -o m10-reboot-loader
+}
+
+package() {
+	local release
+	release="$(make -s ARCH=arm64 kernelrelease)"
+	# Stock bootloader expects an uncompressed Image inside a KRNL wrapper.
+	install -Dm644 arch/arm64/boot/Image "$pkgdir/boot/vmlinuz"
+	install -Dm644 arch/arm64/boot/dts/rockchip/rk3399-m10-full.dtb \
+		"$pkgdir/boot/dtbs/rockchip/rk3399-m10-full.dtb"
+	make ARCH=arm64 modules_install INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1
+	rm -f "$pkgdir/usr/lib/modules/$release/build" "$pkgdir/usr/lib/modules/$release/source"
+	install -Dm644 include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/eben-m10/kernel.release"
+	install -Dm755 m10-reboot-loader "$pkgdir/usr/sbin/m10-reboot-loader"
+}
+
+# Filled by tools/stage_pmaports.py.
+sha512sums="
+2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff  linux-7.3.6.tar.xz
+f2167ac6bf8d77458bc5917e9dfbd049e2c6ab44a29a78ed37bcf21a6c5960c51986a32e72545d63ee0bbc3a82fd2f0cc9050fb8d4182a1a0360987fc5174af6  config-m10.aarch64
+28d141ce32316d55c746fad448d88866d72a3c98f870e2417310536fc6cef70e6eb6db491f396a727ea7ec4a3e2b8b2bbf402ed796b9e8c8430d2b2b9f6ec599  rk3399-m10.dts
+48b35cef67deaec2261bff3a6c9dab2d39ef0609422443bb22ab0e45345da1a566272552b0f769ff8e9e30ca5ba2993b75fe43362e1bf775384728803b10ebb7  rk3399-m10-full.dts
+4d4df8c41dfa22957c548974a8eeb094e90b9fe3ca93997517614940f35a534c94394091043dcdbf87c8a45b53a2e894a48b270d2e005f680044fff50c146f05  rk3399-m10-regulators.dtsi
+5af9fda6437b2b4592777f05eefc5eb99b7ae4b910d3d3be8c85167cadfd53813b13284783ba2ecc99361b840b2fec4708e544d60d35ccaca419282a45d93aa2  panel-eben-m10.c
+f3b4bfc295aa612b50825484c8be5b9144e6550c5f3a2295c925bccab103cbe5f213d44fe0f5f7ed383c896ab4f6b06d3991edb6fcb5060eb202f786f9571303  wacom-i2c-m10.patch
+e9da56f5a9f98b5b52ada5f8098e8c5f24b1bfaceded6bc118d0b0edc9a276d52259f4f5e4bf6d76631449d7319e22c52a6282a08f402977781ad1afd9e6cb1d  ft5822-m10.patch
+d7fd96f6ce1901791a235f3d95cc248fd44b98c56f4711ad8895bf160fe95164baad619f68c8cee08be87b1ba234e519df9d06c27579207dd2f940ba795c4089  rk818-preserve-charger-m10.patch
+7a10691a2c10fe19945ad3accb55184e69334623ef2fa657d7907d3aa4d8b907c185cef63ce5b0b075d6c6f75b3d5655787aae14d03e6c817f0e96206072df26  iommu-m10-boot-fault.patch
+b288562cc52a8a4dba2fe65ac1fcd12d65d81c7c712d8cbf25a95109b7fefb2f18066529a0eb4bacadf01f11214798dddf7c55dc748a898ffb8485afbbfd1d55  m10-early-trace.patch
+dde28189170af45f46acfce39135ee99dc6729e2f13bcefb9ffe90e60c5bd00aa6eeab4794de0b22c3119bb298466607be45ba23187643416d948de4f17dae48  watchdog-normal-m10.patch
+6439e6078e95c526e3c2da27f5f9564a923d9bf35bce91fa1f14feb7629721d54e12cece027c07dbad6ac392dfa79cbb2e79291ef440ff39bcefc9ef2f294cdf  reboot-loader.c
+ee42b3a4dc442e8cb0941e3c20d600c2b1787491ee4a490e852201fa32cfd2dfc51434020256d2e4011c1c4126bff550cb00817196286e2cc10fe1cdf9589c32  rk818-usb-monitor.c
+"

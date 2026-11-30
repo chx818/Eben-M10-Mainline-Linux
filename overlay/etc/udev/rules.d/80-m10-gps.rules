@@ -1,0 +1,2 @@
+# Keep GNSS probing exclusive to the configured gpsd instance.
+SUBSYSTEM=="tty", KERNEL=="ttyS3", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"

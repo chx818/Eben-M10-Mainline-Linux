@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Make the built-in AIC8800 Bluetooth controller discoverable and pairable.
+# Phosh has no persistent "visible" switch; this one-shot unit runs after
+# bluetooth.service and can be disabled with:
+#   sudo systemctl disable m10-bluetooth-visible.service
+set -eu
+[ "$(cat /etc/eben-m10-rootfs 2>/dev/null)" = eben-m10 ] || exit 0
+for attempt in $(seq 1 20); do
+	bluetoothctl show >/dev/null 2>&1 && break
+	sleep 1
+done
+bluetoothctl discoverable-timeout 0 >/dev/null 2>&1 || true
+bluetoothctl discoverable on >/dev/null 2>&1 || true
+bluetoothctl pairable on >/dev/null 2>&1 || true

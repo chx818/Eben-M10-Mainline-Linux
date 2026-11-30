@@ -1,0 +1,39 @@
+#!/bin/busybox sh
+# SPDX-License-Identifier: MIT
+# M10 Mobian root on userdata. Installer requires explicit userdata erase consent.
+# The existing postmarketOS system partition and original recovery are retained.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /proc /sys /run /dev/pts /sysroot
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs tmpfs /run
+mount -t devpts devpts /dev/pts
+exec >/run/m10-mobian-boot.log 2>&1
+
+fail() {
+	echo "M10 Mobian startup failed: $*"
+	/bin/m10-boot-guard recover || /bin/m10-reboot-mode recovery
+	while :; do sleep 30; done
+}
+id=$(cat /etc/eben-m10-build-id) || fail "build ID absent"
+/bin/m10-boot-guard start 900 "$id" || fail "guard did not start"
+for attempt in $(seq 1 30); do
+	[ -b /dev/mmcblk0p15 ] && break
+	sleep 1
+done
+block=/sys/class/block/mmcblk0p15
+[ "$(cat "$block/start")" = 7144512 ] || fail "userdata start"
+[ "$(cat "$block/size")" = 114998208 ] || fail "userdata size"
+grep -qx PARTNAME=userdata "$block/uevent" || fail "userdata name"
+blkid /dev/mmcblk0p15 | grep -q 'LABEL="mobian_m10"' || fail "root filesystem label"
+mount -t ext4 -o rw /dev/mmcblk0p15 /sysroot || fail "Mobian root mount"
+[ "$(cat /sysroot/etc/eben-m10-rootfs)" = eben-m10 ] || fail "board mismatch"
+[ "$(cat /sysroot/etc/eben-m10-build-id)" = "$id" ] || fail "root build mismatch"
+[ -x /sysroot/usr/lib/systemd/systemd ] || fail "systemd missing"
+mkdir -p /sysroot/dev /sysroot/proc /sysroot/sys /sysroot/run
+for name in dev proc sys run; do
+	mount --move "/$name" "/sysroot/$name" || fail "move $name"
+done
+cd /sysroot
+exec switch_root /sysroot /sbin/init

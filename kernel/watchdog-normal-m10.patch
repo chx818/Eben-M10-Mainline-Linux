@@ -1,0 +1,20 @@
+--- a/drivers/power/reset/syscon-reboot-mode.c
++++ b/drivers/power/reset/syscon-reboot-mode.c
+@@ -63,6 +63,17 @@
+ 	if (ret)
+ 		dev_err(&pdev->dev, "can't register reboot mode\n");
+ 
++	if (!ret &&
++	    of_machine_is_compatible("rockchip,rk3399-m10") &&
++	    of_property_read_bool(pdev->dev.of_node, "eben,watchdog-fallback-normal")) {
++		u32 normal;
++
++		if (of_property_read_u32(pdev->dev.of_node, "mode-normal", &normal))
++			return -EINVAL;
++		ret = syscon_reboot_mode_write(&syscon_rbm->reboot, normal);
++		if (!ret)
++			dev_info(&pdev->dev, "M10 volatile watchdog fallback: normal boot\n");
++	}
+ 	return ret;
+ }
+ 

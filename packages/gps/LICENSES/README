@@ -1,0 +1,6 @@
+GPIO helper and original Python/shell packaging tools: MIT.
+Board DTS files: SPDX identifier within each file (GPL-2.0-only OR MIT).
+PHY patch: follows Linux phy-rockchip-inno-usb2.c, GPL-2.0-or-later.
+For the complete GPL text see the LICENSES directory in the corresponding
+Linux source tree. Full-kernel corresponding-source publication is separate
+from this GPS integration source-only package.

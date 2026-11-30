@@ -1,0 +1,8 @@
+{
+  "source": "https://images.mobian.org/rockchip/mobian-rockchip-phosh-13.0.img.xz",
+  "sha256": "a5bcca00e326dfd8bef09b3bd6b03dc283d1293c898db69c9b44747cdd5ed47c",
+  "size": 1026326552,
+  "checksum_verified": true,
+  "signature_verified": true,
+  "signing_key": "782C6C58B583FE966CEE44EBF8BDAB78BEE246C2"
+}

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Exact #7 workaround: load only after the graphics stack has active scanout.
+set -eu
+[ "$(cat /etc/eben-m10-rootfs)" = eben-m10 ]
+uname -v | grep -qx '#7 SMP PREEMPT Thu Nov 26 16:48:51 CST 2026'
+log=/run/m10-display-late.log
+exec >>"$log" 2>&1
+guard_started=no
+cleanup() {
+	if [ "$guard_started" = yes ]; then
+		m10-boot-guard confirm-existing "$(cat /etc/eben-m10-build-id)" || true
+	fi
+}
+trap cleanup EXIT
+echo "Waiting for #7 graphical scanout; no DPMS or reboot requests"
+ready=no
+for attempt in $(seq 1 120); do
+	if pgrep -x phoc >/dev/null &&
+	   grep -q 'active=1' /sys/kernel/debug/dri/0/state; then
+		ready=yes
+		break
+	fi
+	sleep 1
+done
+[ "$ready" = yes ]
+if [ "$(cat /sys/class/watchdog/watchdog0/state)" = inactive ]; then
+	m10-boot-guard start 120 "$(cat /etc/eben-m10-build-id)"
+	guard_started=yes
+fi
+case "$(cat /sys/kernel/debug/clk/dclk_vop0/clk_rate)" in
+	200000000)
+		insmod /usr/libexec/m10-display-late/m10-display-clock.ko fractional=1
+		;;
+	246000000) ;;
+	*) echo "Unexpected display clock; refusing changes"; exit 1 ;;
+esac
+[ "$(cat /sys/kernel/debug/clk/dclk_vop0/clk_rate)" = 246000000 ]
+if [ -d /sys/module/m10_display_swap ]; then rmmod m10_display_swap; fi
+if [ ! -d /sys/module/m10_display_swap_cached ]; then
+	insmod /usr/libexec/m10-display-late/m10-display-swap-cached.ko
+fi
+/usr/libexec/m10-display-late/m10-display-regs
+echo "M10_DISPLAY_LATE_APPLIED pixel=246000000 swap=1 cached=1"

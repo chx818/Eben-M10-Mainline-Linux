@@ -1,0 +1,5 @@
+# ErenEben M10: verified stock UART3, NMEA0183 at 9600 8N1.
+DEVICES="/dev/ttyS3"
+GPSD_OPTIONS="-b -n -s 9600"
+OPTIONS=""
+USBAUTO="false"

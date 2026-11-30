@@ -1,0 +1,48 @@
+pkgname=device-eben-m10
+pkgver=0.1
+pkgrel=9
+pkgdesc="E人E本 M10 (experimental mainline)"
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="postmarketos-base linux-eben-m10 soc-rockchip-rk3399 reboot-mode"
+makedepends="devicepkg-dev"
+install="$pkgname.post-install"
+source="deviceinfo machine-info m10-usb.initd unudhcpd.usb0 10-m10-usb.conf 99-m10-sensor.rules 99-m10-r8152.rules 20-m10-usb.sh eben-m10-rootfs m10-power-monitor.conf"
+
+build() {
+	devicepkg_build "$startdir" "$pkgname"
+}
+
+package() {
+	devicepkg_package "$startdir" "$pkgname"
+	install -Dm644 "$srcdir/machine-info" "$pkgdir/etc/machine-info"
+	install -Dm644 "$srcdir/eben-m10-rootfs" "$pkgdir/etc/eben-m10-rootfs"
+	install -Dm644 "$srcdir/m10-power-monitor.conf" "$pkgdir/etc/modules-load.d/m10-power-monitor.conf"
+	install -Dm755 "$srcdir/m10-usb.initd" "$pkgdir/etc/init.d/m10-usb"
+	install -Dm644 "$srcdir/unudhcpd.usb0" "$pkgdir/etc/conf.d/unudhcpd.usb0"
+	install -Dm644 "$srcdir/10-m10-usb.conf" \
+		"$pkgdir/etc/NetworkManager/conf.d/10-m10-usb.conf"
+	install -Dm644 "$srcdir/99-m10-sensor.rules" "$pkgdir/etc/udev/rules.d/99-m10-sensor.rules"
+	install -Dm644 "$srcdir/99-m10-r8152.rules" "$pkgdir/etc/udev/rules.d/99-m10-r8152.rules"
+	install -Dm755 "$srcdir/20-m10-usb.sh" "$pkgdir/usr/share/mkinitfs/hooks/20-m10-usb.sh"
+	mkdir -p "$pkgdir/etc/runlevels/boot"
+	ln -s /etc/init.d/m10-usb "$pkgdir/etc/runlevels/boot/m10-usb"
+	ln -s /etc/init.d/polkit "$pkgdir/etc/runlevels/boot/polkit"
+	ln -s /etc/init.d/modemmanager "$pkgdir/etc/runlevels/boot/modemmanager"
+}
+
+# Filled by tools/stage_pmaports.py, with checksums of every local source.
+sha512sums="
+33a22c6400100a82ac4788755befda6a20f005d265d4b47c6d5f952d0ed5ac5dd9963a8f6d74338f0d1be450de610c5002349be6fdacf5b51b72e3f69601d955  deviceinfo
+f2bb56e17d9789815fcf339bbde79a57a0615ca6dbfee1d661cdac83718eee09d94ce8d689e64110a3638997f568e8239a48143c98b1aa196025fa25551948bc  machine-info
+1599fe2b8e37aa9a647df1fe0336700e4186348fb67286cdb5d1014e48f7842fbe597258f75092d40d515c2f4b6360b0ad3eebbcdc2171d9127b9fd5491521ea  m10-usb.initd
+66b8d3e029b6ce8e0503241a80cf5d641830143cb7e81768bfd3bbe793003b661c73ac76a5a3fb622862381317624ac9ca979f0d828c2a4861a0fe21e5b8b475  unudhcpd.usb0
+b645cc59e085380c1c7d21b8b728acaade97787bb068ca945951a71a90ab09256c59d9ae45c310151f636d2a57f24ba24299ebabb6c7273a8cad44e2c03e4f04  10-m10-usb.conf
+5741e67d2d91f0332f5ac5c237159bda5bb73c2ec8dbdd877ecea3f878699ae755e064aa892bf0aad4c77aaa329903c9cfbd2ca632e6b9e41c8c369a532eba35  99-m10-sensor.rules
+ebf1468058aa2cd82e4f093f861f3e7b0a54907b130325c4aca5462d87aefcb2d5eae83d554754592a8dc63b3f2c4c24cb4fdeffd4d6f310005e46f8ea8a834a  99-m10-r8152.rules
+ca37f685430889aa183d2b137419b8e540b65247f306116c9fda93879158685d0a708e8eaa1c61b4d4254c5b1d926c7adb6237404a86d236d5bac96fb4739644  20-m10-usb.sh
+ee609e2ae4f751edb15d1bd51242df5c92d1f117b9fa41c9e1ec2ea7580b16e16fb38b7f899328d21dcb6debeb451b3fdf6554811bd5fd239895d30df639bf61  eben-m10-rootfs
+d47ae10af843888713debdded99fd1c493ce8194b6fb52c8512c0f2bd0a7b10c415bdde2739bc54f072a801ca30d59b89f3106829d1b1f63b87baef1aacfa5f4  m10-power-monitor.conf
+"
