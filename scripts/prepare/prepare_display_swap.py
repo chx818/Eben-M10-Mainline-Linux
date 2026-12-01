@@ -3,6 +3,7 @@
 """Apply the M10-only, hardware-verified VOP dual-DSI swap quirk."""
 import argparse
 import difflib
+import os
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -50,6 +51,7 @@ for name, (old, new) in changes.items():
     diff.extend(difflib.unified_diff(
         original.splitlines(True), patched.splitlines(True),
         fromfile="a/" + rel, tofile="b/" + rel))
-patch = repo / "kernel/m10-vop-data-swap.patch"
-patch.write_text("".join(diff))
-print("Prepared M10 opt-in VOP data swap; source patch saved.")
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    patch = repo / "kernel/m10-vop-data-swap.patch"
+    patch.write_text("".join(diff))
+print("Prepared M10 opt-in VOP data swap.")

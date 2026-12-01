@@ -3,6 +3,7 @@
 """Local M10-only tracing in the reserved stock pmsg buffer, gated by Kconfig."""
 import argparse
 import difflib
+import os
 from pathlib import Path
 
 repo = Path(__file__).resolve().parents[2]
@@ -54,7 +55,8 @@ for old, new in replacements:
         raise SystemExit(f"Unexpected head.S context: {old!r}")
     text = text.replace(old, new, 1)
 path.write_text(text)
-(repo/"kernel/m10-early-trace.patch").write_text("".join(difflib.unified_diff(
-    original.splitlines(True), text.splitlines(True),
-    fromfile="a/arch/arm64/kernel/head.S", tofile="b/arch/arm64/kernel/head.S")))
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    (repo/"kernel/m10-early-trace.patch").write_text("".join(difflib.unified_diff(
+        original.splitlines(True), text.splitlines(True),
+        fromfile="a/arch/arm64/kernel/head.S", tofile="b/arch/arm64/kernel/head.S")))
 print("Prepared M10-only pre-MMU trace stages 4 through 9.")

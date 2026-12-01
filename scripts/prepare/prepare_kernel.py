@@ -3,6 +3,7 @@
 """Apply checked, idempotent local changes to a fresh upstream kernel tree."""
 import argparse
 import difflib
+import os
 import shutil
 import subprocess
 import sys
@@ -106,10 +107,11 @@ static struct i2c_driver wacom_i2c_driver = {""")
 change('\t\t.name\t= "wacom_i2c",',
        '\t\t.name\t= "wacom_i2c",\n\t\t.of_match_table = wacom_i2c_of_match,')
 path.write_text(text)
-patch = "".join(difflib.unified_diff(original.splitlines(True), text.splitlines(True),
-                fromfile="a/drivers/input/touchscreen/wacom_i2c.c",
-                tofile="b/drivers/input/touchscreen/wacom_i2c.c"))
-(repo/"kernel/wacom-i2c-m10.patch").write_text(patch)
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    patch = "".join(difflib.unified_diff(original.splitlines(True), text.splitlines(True),
+                    fromfile="a/drivers/input/touchscreen/wacom_i2c.c",
+                    tofile="b/drivers/input/touchscreen/wacom_i2c.c"))
+    (repo/"kernel/wacom-i2c-m10.patch").write_text(patch)
 print("Prepared M10 panel driver and checked Wacom adaptation.")
 
 # FT5822 shares the standard six-byte contact format of the generic FT5x06
@@ -143,10 +145,11 @@ if "#include <linux/of.h>" not in text:
     text = text.replace("#include <linux/module.h>",
                         "#include <linux/module.h>\n#include <linux/of.h>", 1)
 path.write_text(text)
-(repo/"kernel/ft5822-m10.patch").write_text("".join(difflib.unified_diff(
-    original.splitlines(True), text.splitlines(True),
-    fromfile="a/drivers/input/touchscreen/edt-ft5x06.c",
-    tofile="b/drivers/input/touchscreen/edt-ft5x06.c")))
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    (repo/"kernel/ft5822-m10.patch").write_text("".join(difflib.unified_diff(
+        original.splitlines(True), text.splitlines(True),
+        fromfile="a/drivers/input/touchscreen/edt-ft5x06.c",
+        tofile="b/drivers/input/touchscreen/edt-ft5x06.c")))
 print("Prepared experimental FT5822 match for the existing FT5x06 driver.")
 
 # Mainline's generic RK818 pre-init forces USB input limit to 2 A and enables
@@ -171,9 +174,10 @@ text = original.replace(old, new)
 if "#include <linux/property.h>" not in text:
     text = text.replace("#include <linux/module.h>", "#include <linux/module.h>\n#include <linux/property.h>")
 path.write_text(text)
-(repo/"kernel/rk818-preserve-charger-m10.patch").write_text("".join(difflib.unified_diff(
-    original.splitlines(True), text.splitlines(True),
-    fromfile="a/drivers/mfd/rk8xx-core.c", tofile="b/drivers/mfd/rk8xx-core.c")))
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    (repo/"kernel/rk818-preserve-charger-m10.patch").write_text("".join(difflib.unified_diff(
+        original.splitlines(True), text.splitlines(True),
+        fromfile="a/drivers/mfd/rk8xx-core.c", tofile="b/drivers/mfd/rk8xx-core.c")))
 print("Prepared RK818 firmware charger-setting preservation opt-in.")
 
 # A watchdog reset skips the normal reboot notifier. On this old tablet the
@@ -206,10 +210,11 @@ if original.count(old) != 1:
     raise SystemExit("Unexpected syscon reboot mode probe context")
 text = original.replace(old, new)
 path.write_text(text)
-(repo/"kernel/watchdog-normal-m10.patch").write_text("".join(difflib.unified_diff(
-    original.splitlines(True), text.splitlines(True),
-    fromfile="a/drivers/power/reset/syscon-reboot-mode.c",
-    tofile="b/drivers/power/reset/syscon-reboot-mode.c")))
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    (repo/"kernel/watchdog-normal-m10.patch").write_text("".join(difflib.unified_diff(
+        original.splitlines(True), text.splitlines(True),
+        fromfile="a/drivers/power/reset/syscon-reboot-mode.c",
+        tofile="b/drivers/power/reset/syscon-reboot-mode.c")))
 print("Prepared M10 volatile normal boot marker for watchdog fallback.")
 
 shutil.copy2(repo/"kernel/rk818-usb-monitor.c",

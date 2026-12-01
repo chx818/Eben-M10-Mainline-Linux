@@ -2,6 +2,7 @@
 
 | 工具 | 用途 |
 |---|---|
+| `flash_wizard.py` | 交互式低门槛刷机/预检/还原原厂 boot 向导（配合 `flash-mobian.bat`/`.sh`） |
 | `fetch_official.py` | 下载并校验官方 Mobian Rockchip 镜像 |
 | `fetch_linux.py` | 下载/解压并校验 Linux 7.3.6 源码 |
 | `build_helpers.py` | 编译 `m10-boot-guard`、`m10-reboot-mode`、`m10-gps-power` |

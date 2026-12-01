@@ -1,14 +1,25 @@
 #!/bin/sh
 set -eu
 id=$(cat /etc/eben-m10-build-id)
-[ -f /etc/eben-m10-boot-confirmed ] || exit 0
-[ "$(cat /etc/eben-m10-boot-confirmed)" = "$id" ] || exit 0
+confirm_mode=
+if [ -f /etc/eben-m10-boot-confirmed ] && [ "$(cat /etc/eben-m10-boot-confirmed)" = "$id" ]; then
+    confirm_mode=confirm-existing
+elif [ -f /etc/eben-m10-auto-confirm ] && [ "$(cat /etc/eben-m10-auto-confirm)" = "$id" ]; then
+    confirm_mode=confirm
+else
+    exit 0
+fi
 for count in $(seq 1 90); do
-    if [ -s /run/sshd.pid ] &&
+    if { [ -s /run/sshd.pid ] || pgrep -x sshd >/dev/null; } &&
        [ -c /dev/dri/renderD128 ] &&
        pgrep -x phoc >/dev/null &&
        { pgrep -x phosh >/dev/null || pgrep -x phrog >/dev/null; }; then
-        exec /usr/sbin/m10-boot-guard confirm-existing "$id"
+        if [ "$confirm_mode" = confirm ]; then
+            /usr/sbin/m10-boot-guard confirm "$id"
+            rm -f /etc/eben-m10-auto-confirm
+            exit 0
+        fi
+        exec /usr/sbin/m10-boot-guard "$confirm_mode" "$id"
     fi
     sleep 1
 done

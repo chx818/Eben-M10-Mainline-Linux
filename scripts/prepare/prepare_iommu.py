@@ -3,6 +3,7 @@
 """Apply the M10 opt-in, one-shot stale firmware MMU-fault reset."""
 import argparse
 import difflib
+import os
 import shutil
 from pathlib import Path
 
@@ -69,8 +70,9 @@ change("""\tiommu->reset_disabled = device_property_read_bool(dev,
 \tiommu->reset_stale_boot_fault = device_property_read_bool(dev,
 \t\t\t\t\t"eben,reset-stale-boot-fault");""")
 path.write_text(text)
-patch = "".join(difflib.unified_diff(original.splitlines(True), text.splitlines(True),
-                                   fromfile="a/drivers/iommu/rockchip-iommu.c",
-                                   tofile="b/drivers/iommu/rockchip-iommu.c"))
-(repo / "kernel/iommu-m10-boot-fault.patch").write_text(patch)
+if os.environ.get("M10_SAVE_PATCHES") == "1":
+    patch = "".join(difflib.unified_diff(original.splitlines(True), text.splitlines(True),
+                                       fromfile="a/drivers/iommu/rockchip-iommu.c",
+                                       tofile="b/drivers/iommu/rockchip-iommu.c"))
+    (repo / "kernel/iommu-m10-boot-fault.patch").write_text(patch)
 print("Prepared opt-in M10 one-shot firmware IOMMU fault reset.")

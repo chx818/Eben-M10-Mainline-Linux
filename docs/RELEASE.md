@@ -14,9 +14,10 @@ Git，上传集合放在源码仓库之外的 `release-assets/publish/`。
 
 ```sh
 python3 tools/fetch_official.py
-./scripts/build-kernel.sh
-./scripts/build-boot.sh
-M10_PASSWORD='<release-password>' ./scripts/build-rootfs.sh
+sh scripts/build-kernel.sh
+sh scripts/build-boot.sh
+M10_PASSWORD='mobian' M10_FORCE_PASSWORD_CHANGE=0 M10_AUTO_CONFIRM_BOOT=1 \
+  sh scripts/build-rootfs.sh
 ```
 
 `build-rootfs.sh` 默认会先运行 `scripts/build-aic8800.sh`（内置 AIC8800D80
@@ -57,11 +58,10 @@ sh -n scripts/*.sh initramfs/init
 
 - `check_release.py` 无密码、私钥、主机路径、MAC、私有 IP。
 - rootfs 没有打包 `/var/lib/gpsd/last_fix.json`、构建日志、`initial-password.txt`。
-- 镜像内是随机密码 + `chage -d 0`，不是历史测试口令；`rootfs-manifest.json` 中 `password_forced_change`/`password_authentication` 均为 true。
+- 公开预编译镜像使用文档写明的初始密码（`mobian`，提醒用户登录后用 `passwd` 修改）并启用桌面就绪自动确认；私有自建不传 `M10_PASSWORD` 时默认生成随机密码并强制改密。
 - 没有把原厂 `system.img`、`boot.img`、`recovery.img`、`system_firmware/`、
   LLM 会话记录或设备日志放进发布附件。
-- boot/rootfs 的 `build_id` 一致，`boot-manifest.json` 与
-  `rootfs-manifest.json` 的哈希匹配。
+- `publish/manifests/` 只放本次构建的 `boot-manifest.json` 和 `rootfs-manifest.json`，不混入过期旧清单；两者的 `build_id` 和哈希必须匹配。
 - 对应的完整内核源码、配置、补丁和构建说明都在本仓库中（GPL 要求）。
 
 ## 3. 版本与标签
@@ -87,21 +87,20 @@ git push origin v0.1.0-20261130
 2. 选择上面的 tag，标题写设备/系统/快照，例如
    `M10 Mobian WIP 2026-11-30`。
 3. 上传 `release-assets/publish/` 下的附件：
-   - `mobian/mobian-m10-boot.img`
-   - `mobian/mobian-m10-boot.img.gz`
-   - `mobian/mobian-m10-rootfs.img.gz`（重建并移入 publish 后）
-   - `manifests/boot-manifest.json`、`manifests/rootfs-manifest.json`
-   - `SHA256SUMS`（或 `SHA256SUMS.boot` / `SHA256SUMS.rootfs`）
-4. 可选附件：`kernel/Image`、`kernel/Image.legacy-entry`、
-   `kernel/rk3399-m10-mobian-gps.dtb`、`kernel/config-7.3.6-m10`
+   - `mobian-m10-boot.img`、`mobian-m10-boot.img.gz`
+   - `mobian-m10-rootfs.img.gz`
+   - `boot-manifest.json`、`rootfs-manifest.json`
+   - `SHA256SUMS`
+4. 可选附件：`Image`、`Image.legacy-entry`、
+   `rk3399-m10-mobian-gps.dtb`、`config-7.3.6-m10`
    （便于核对构建，不替代源码）。
 5. Release notes 写明：
    - 设备型号和“实验性/WIP”状态；
    - 已验证/未完成功能（参考根 README 的状态表）；
-   - 必须备份 boot/recovery/system/userdata；
-   - 首次启动 900 秒内确认守护、首次登录改密、自动扩容；
+   - 必须备份个人资料与原厂 boot；
+   - 默认用户名/密码（`m10` / `mobian`，登录后改密）、自动扩容与桌面就绪自动确认；
    - 已知问题（相机/内置无线/深睡/电量/U 盘重连）；
-   - 安装文档链接（根 README 的“刷入 Mobian”）。
+   - 安装文档链接（根 README 的“快速刷入”）。
 6. 发布后，README 的“下载镜像”段落只需要指向本仓库的 Releases 页面；
    访客 README 不写“上传到维护者服务器”这类发布步骤。
 

@@ -25,8 +25,9 @@ PATTERNS = [
 ]
 
 TEXT_SUFFIXES = {
-    ".md", ".txt", ".py", ".sh", ".ps1", ".c", ".h", ".dts", ".dtsi", ".config",
-    ".json", ".toml", ".service", ".socket", ".conf", ".rules", ".network",
+    ".md", ".txt", ".py", ".sh", ".bat", ".ps1", ".yml", ".yaml",
+    ".c", ".h", ".dts", ".dtsi", ".config", ".json", ".toml",
+    ".service", ".socket", ".conf", ".rules", ".network",
     ".gitignore", ".gitattributes", ".patch", ".S",
 }
 SKIP_DIRS = {".git", "__pycache__", "dist", "build"}

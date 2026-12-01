@@ -19,6 +19,7 @@ initial-password.txt
 __pycache__/
 *.pyc
 .pytest_cache/
+tools/.cache/
 
 # 本地日志与凭据
 *.log

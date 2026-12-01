@@ -33,18 +33,15 @@
 |---|---|
 | `mobian/mobian-m10-boot.img`（及 `.gz`） | Mobian boot 镜像 |
 | `mobian/mobian-m10-rootfs.img.gz` | Mobian 根文件系统（重建后） |
-| `mobian/boot-manifest.json`、`rootfs-manifest.json` | 配对清单 |
-| `SHA256SUMS.boot`、`SHA256SUMS.rootfs` | 校验 |
+| `manifests/boot-manifest.json`、`rootfs-manifest.json` | 配对清单 |
+| `SHA256SUMS` | 平铺文件名的全局校验（可直接配合 GitHub Releases 下载目录校验） |
 | `kernel/Image`、`Image.legacy-entry`、`*.dtb`、`config-*` | 可选内核构建产物 |
-| `pmos/android-postmarketos-device.img` | pmOS boot |
-| `pmos/pmos-eben-m10-rootfs.img` | pmOS system（重建/恢复后） |
-| `pmos/pmos-install-manifest.json`（在 `release-assets/publish/`） | pmOS 清单 |
 
 当前 `release-assets/` 的实际状态：
 
-- `publish/`：可上传的 boot、pmOS boot、内核产物、清单和 `SHA256SUMS`；
-- `mobian/mobian-m10-rootfs.img.gz`：2026-11-30 用当前源码重建的 Mobian rootfs，随机初始口令、强制首次登录改密、内置 AIC8800 USB 网卡驱动；
-- pmOS system 镜像当前缺失，需重建或从备份恢复。
+- `publish/`：只保留本次完整重建、配对一致的 Mobian boot、rootfs、内核产物、清单和 `SHA256SUMS`；
+- `mobian/mobian-m10-rootfs.img.gz`：按当前源码重建的 Mobian rootfs（默认用户 `m10` / `mobian`、桌面就绪自动确认、内置外放功放模块与 AIC8800 USB 网卡驱动）；
+- pmOS 的 `pmos/` 配方保留在源码仓库中，待完整重打包脱敏后再随 Release 分发。
 
 ## 3. 不上传
 

@@ -72,8 +72,14 @@ def main() -> None:
     parser.add_argument("--official-image", type=Path, default=DOWNLOADS / MOBIAN_IMAGE)
     parser.add_argument("--image", type=Path, default=BUILD / "mobian-m10-rootfs.img")
     parser.add_argument("--output", type=Path, default=DIST / "mobian-m10-rootfs.img.gz")
-    parser.add_argument("--size-gib", type=int, default=8)
+    parser.add_argument("--size-gib", type=int, default=6)
     parser.add_argument("--password", help="initial password (prefer M10_PASSWORD)")
+    parser.add_argument("--no-force-password-change", action="store_true",
+                        help="do not expire the initial password (recommended for public "
+                             "prebuilt images with a documented default password)")
+    parser.add_argument("--auto-confirm-boot", action="store_true",
+                        help="allow m10-boot-health to auto-confirm first boot once "
+                             "Phosh/phoc/DRM/SSH are up")
     parser.add_argument("--no-gps", action="store_true")
     parser.add_argument("--no-storage", action="store_true")
     parser.add_argument("--aic8800-dir", type=Path, default=None,
@@ -100,8 +106,12 @@ def main() -> None:
     if not password:
         password = random_password()
         generated = True
-    if len(password) < 8:
-        raise SystemExit("password must be at least 8 characters")
+    if len(password) < 6:
+        raise SystemExit("password must be at least 6 characters")
+    force_change = not (args.no_force_password_change
+                        or os.environ.get("M10_FORCE_PASSWORD_CHANGE") == "0")
+    auto_confirm = (args.auto_confirm_boot
+                    or os.environ.get("M10_AUTO_CONFIRM_BOOT") == "1")
     if any(character in password for character in ":\n\r"):
         raise SystemExit("password must not contain ':', CR or LF (chpasswd input)")
 
@@ -170,6 +180,11 @@ def main() -> None:
                 target.chmod(0o755 if executable else
                              0o440 if str(relative).startswith("etc/sudoers.d/") else 0o644)
         (root / "etc/eben-m10-build-id").write_text(build_id + "\n")
+        auto_confirm_file = root / "etc/eben-m10-auto-confirm"
+        if auto_confirm:
+            auto_confirm_file.write_text(build_id + "\n")
+        elif auto_confirm_file.exists():
+            auto_confirm_file.unlink()
         shutil.copy2(guard, root / "usr/sbin/m10-boot-guard")
         (root / "usr/sbin/m10-boot-guard").chmod(0o755)
         if not args.no_gps:
@@ -274,7 +289,16 @@ def main() -> None:
             run(["chroot", str(root), "groupmod", "-n", "m10", "mobian"])
         subprocess.run(["chroot", str(root), "chpasswd"],
                        input=("m10:" + password + "\n").encode(), check=True)
-        run(["chroot", str(root), "chage", "-d", "0", "m10"])
+        if force_change:
+            run(["chroot", str(root), "chage", "-d", "0", "m10"])
+        else:
+            run(["chroot", str(root), "chage", "-d", "-1", "m10"])
+            motd = root / "etc/motd"
+            note = ("\nErenEben M10 Mobian: default account 'm10'. "
+                    "Please change your password with `passwd`.\n")
+            existing_motd = motd.read_text(errors="replace") if motd.exists() else ""
+            if "Please change your password" not in existing_motd:
+                motd.write_text(existing_motd + note)
         run(["chroot", str(root), "passwd", "-l", "root"])
         run(["chroot", str(root), "usermod", "-aG",
              "sudo,audio,video,input,render,netdev", "m10"])
@@ -379,8 +403,9 @@ def main() -> None:
         "gps_enabled": not args.no_gps,
         "storage_packages": not args.no_storage,
         "aic8800_usb_wifi_bluetooth": bool(args.aic8800_dir),
-        "password_forced_change": True,
+        "password_forced_change": force_change,
         "password_authentication": True,
+        "auto_confirm_first_boot": auto_confirm,
         "userdata_erase_required": True,
         "device_boot_tested": False,
         "notes": "Flashing the rootfs replaces the userdata partition. Keep a full "

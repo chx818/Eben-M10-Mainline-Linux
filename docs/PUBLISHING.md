@@ -11,7 +11,7 @@
 - 确认公开的目录只有 **`release/`**。工作区里的 `_private/`、`release-assets/`、
   `m10-mainline/`、`m10-mobian/`、`analysis/`、`artifacts/`、`live/` 都不要提交。
 
-建议仓库名：`eben-m10-linux`；描述：
+建议仓库名：`Eben-M10-Mainline-Linux`；描述：
 `Mainline Linux (Mobian/postmarketOS) port for the ErenEben M10 RK3399 tablet`。
 建议 topics：`linux`、`rk3399`、`mobian`、`postmarketos`、`arm64`、`tablet`。
 
@@ -21,7 +21,7 @@
 cd release
 python3 tools/check_release.py
 python3 -m py_compile tools/*.py scripts/prepare/*.py
-for f in scripts/*.sh; do sh -n "$f" || echo "BAD $f"; done
+for f in scripts/*.sh flash-mobian.sh; do sh -n "$f" || echo "BAD $f"; done
 sh -n initramfs/init
 python3 tools/test_gnss_assist.py
 ```
@@ -31,7 +31,7 @@ python3 tools/test_gnss_assist.py
 - 没有把 `_private/`、原厂固件、LLM 会话记录、设备日志复制进 `release/`；
 - 没有真实 MAC/BSSID、序列号、位置缓存、账号口令；
 - `dist/` 只保留 `README.md`（镜像文件不提交；`.gitignore` 已处理）；
-- rootfs 镜像是用当前源码重建的（随机初始密码 + 首登改密 + 锁定 root）；
+- rootfs 镜像是用当前源码重建的（默认密码 `mobian` + 桌面就绪自动确认，提醒用户登录后用 `passwd` 改密；或私有构建生成随机密码）；
 - `release-assets/publish/SHA256SUMS` 校验通过，boot/rootfs 的 `build_id` 一致；
 - 许可证：仓库 MIT；内核/驱动 GPL-2.0 文件保留 SPDX；第三方见 `THIRD-PARTY.md`。
 
@@ -50,7 +50,7 @@ git init -b main
 git config core.autocrlf false
 git add .
 git commit -m "Initial public snapshot: ErenEben M10 mainline Linux port"
-git remote add origin git@github.com:<owner>/eben-m10-linux.git
+git remote add origin https://github.com/chx818/Eben-M10-Mainline-Linux.git
 git push -u origin main
 ```
 
@@ -61,7 +61,7 @@ cd release
 git init -b main
 git add .
 git commit -m "Initial public snapshot: ErenEben M10 mainline Linux port"
-gh repo create <owner>/eben-m10-linux --public --source=. --remote=origin --push
+gh repo create chx818/Eben-M10-Mainline-Linux --public --source=. --remote=origin --push
 ```
 
 ### Windows 提交后的可执行位
@@ -70,7 +70,7 @@ Windows 上创建的提交通常把脚本记录成 `100644`。Linux 用户 `./sc
 会失败（文档已给 `sh scripts/...` 的退路，但最好修好）：
 
 ```sh
-git ls-files 'scripts/*.sh' 'tools/*.sh' 'packages/*/tools/*.sh' \
+git ls-files 'scripts/*.sh' 'flash-mobian.sh' 'tools/*.sh' 'packages/*/tools/*.sh' \
   | xargs -d '\n' git update-index --chmod=+x
 git commit -m "Mark shell scripts executable"
 git push
@@ -88,23 +88,22 @@ git push origin v0.1.0-20261201
 
 ```sh
 gh release create v0.1.0-20261201 \
-  release-assets/publish/mobian/mobian-m10-boot.img \
-  release-assets/publish/mobian/mobian-m10-boot.img.gz \
-  release-assets/publish/mobian/mobian-m10-rootfs.img.gz \
-  release-assets/publish/manifests/boot-manifest.json \
-  release-assets/publish/manifests/rootfs-manifest.json \
-  release-assets/publish/SHA256SUMS \
-  --title "M10 Mobian WIP 2026-12-01" \
+  ../release-assets/publish/mobian-m10-boot.img \
+  ../release-assets/publish/mobian-m10-boot.img.gz \
+  ../release-assets/publish/mobian-m10-rootfs.img.gz \
+  ../release-assets/publish/boot-manifest.json \
+  ../release-assets/publish/rootfs-manifest.json \
+  ../release-assets/publish/SHA256SUMS \
+  --title "ErenEben M10 Linux v0.1.0 (2026-12-01)" \
   --notes-file docs/RELEASE-NOTES-v0.1.0.md
 ```
 
-也可以按 [RELEASE.md](RELEASE.md) 在网页上手动上传；可选附件（`kernel/Image`、
-`Image.legacy-entry`、`*.dtb`、`config-7.3.6-m10`）用于核对构建。
+也可以按 [RELEASE.md](RELEASE.md) 在网页上手动上传；可选附件（`Image`、
+`Image.legacy-entry`、`rk3399-m10-mobian-gps.dtb`、`config-7.3.6-m10`）用于核对构建。
 
 ## 4. 发布后
 
-1. 把根 `README.md` 里的 `https://github.com/<owner>/eben-m10-linux/releases`
-   替换成实际地址，提交并推送。
+1. 确认根 `README.md` 里的 `https://github.com/chx818/Eben-M10-Mainline-Linux/releases` 地址可用。
 2. 下载一次 Release 附件，按 README 的 `sha256sum -c` 校验。
 3. 如果发现镜像带口令、位置缓存或厂商材料，立即撤回 Release 并重新构建。
 4. 更新 `docs/RELEASE-NOTES-*.md` 记录内核 commit、`build_id`、boot/rootfs SHA256。

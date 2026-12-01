@@ -39,7 +39,14 @@ cat /sys/class/block/mmcblk0p15/start   # 7144512
 ## 方式 A：从原厂 recovery 直接安装（Android → Mobian）
 
 复用 Android → postmarketOS 已验证的 recovery 分块传输：8 MiB 一块推入
-recovery RAM，校验后 `dd`，再逐块读回。
+recovery RAM，校验后 `dd`（全零块本地写零），再在设备端做逐块 SHA-256 读回校验。
+
+推荐使用一键向导（自动找 `adb`、自动备选下载 `platform-tools`、自动校验并引导操作）：
+
+- Windows：双击根目录 `flash-mobian.bat`
+- Linux / macOS：`sh flash-mobian.sh`
+
+命令行方式：
 
 ```sh
 # 关机，按住音量上插 USB，进入原厂 recovery 主菜单
@@ -56,8 +63,7 @@ python3 tools/install_from_recovery.py \
 - 先写 userdata，最后写 boot；rootfs 失败时 Android boot 未动。
 - 当前 boot 先备份到 `dist/stock-backup/boot-before.img`。
 - `--restore-boot --write` 可把该备份写回。
-- 分块机制已实机验证（pmOS 的 3 GiB system/boot）；8 GiB userdata 是同一
-  代码路径的首次端到端，耗时可能 1 小时量级。
+- 跳过全零块与端上哈希校验后，实际仅传有效数据（~10–15 分钟量级）。
 - 只写 userdata/boot，不写 recovery、U-Boot、trust、misc、system。
 
 ## 方式 B：从 postmarketOS 迁移（已验证）
@@ -132,15 +138,15 @@ python3 tools/flash_boot.py --image dist/mobian-m10-boot.img --write --reboot
 
 1. 接 USB（或网线），等待 Phosh。
 2. USB 网络：平板 `172.16.42.1`，电脑 `172.16.42.2`；SSH 用户 `m10`。
-3. 首启有 900 秒确认期。确认命令（root）：
-
-   ```sh
-   sudo /usr/sbin/m10-boot-guard confirm "$(cat /etc/eben-m10-build-id)"
-   ```
-
-   成功输出 `OK confirmed; watchdog inactive; normal fallback`。
-4. 首次登录强制改密；之后正常重启。
-5. 首次启动会自动把 8 GiB 根文件系统扩到整个 userdata
+3. 首启有 900 秒保护窗口：
+   - 公开预编译 Release 镜像带有 `/etc/eben-m10-auto-confirm`，在 Phosh/Phoc/DRM/SSH 全部就绪后会自动完成 `m10-boot-guard confirm` 并停用看门狗；
+   - 自行构建（未开 `M10_AUTO_CONFIRM_BOOT=1`）或用 `flash_boot.py` 热更新实验内核时，需在 900 秒内手动确认：
+     ```sh
+     sudo /usr/sbin/m10-boot-guard confirm "$(cat /etc/eben-m10-build-id)"
+     ```
+     成功输出 `OK confirmed; watchdog inactive; normal fallback`。
+4. 公开镜像默认密码为 `mobian`，登录后请用 `passwd` 修改；私有构建首次登录会强制改密。
+5. 首次启动会自动把根文件系统扩到整个 userdata
    （`m10-growfs.service`）。失败时可手动执行：
 
    ```sh

@@ -3,7 +3,7 @@
 # The standard simple-amplifier DAPM driver owns the GPIO and turns it off idle.
 set -eu
 [ "$(cat /etc/eben-m10-rootfs)" = eben-m10 ]
-modprobe snd_soc_simple_amplifier
+modprobe snd_soc_simple_amplifier 2>/dev/null || true
 for count in $(seq 1 20); do
 	[ -e /dev/snd/controlC0 ] && break
 	sleep 1

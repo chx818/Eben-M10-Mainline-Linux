@@ -8,6 +8,7 @@ restored here so either name works. Idempotent.
 """
 import argparse
 import difflib
+import os
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -30,11 +31,12 @@ if added:
     original = text
     text = text.replace(marker, marker + "".join(added), 1)
     path.write_text(text)
-    patch = "".join(difflib.unified_diff(
-        original.splitlines(True), text.splitlines(True),
-        fromfile="a/sound/soc/codecs/rt5651.c",
-        tofile="b/sound/soc/codecs/rt5651.c"))
-    (repo / "kernel/rt5651-lout-diff.patch").write_text(patch)
+    if os.environ.get("M10_SAVE_PATCHES") == "1":
+        patch = "".join(difflib.unified_diff(
+            original.splitlines(True), text.splitlines(True),
+            fromfile="a/sound/soc/codecs/rt5651.c",
+            tofile="b/sound/soc/codecs/rt5651.c"))
+        (repo / "kernel/rt5651-lout-diff.patch").write_text(patch)
     print("Prepared RT5651 LOUT DIFF controls")
 else:
     print("RT5651 LOUT DIFF controls already present")

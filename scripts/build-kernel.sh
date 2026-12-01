@@ -41,12 +41,12 @@ for dtb in rk3399-m10-full.dtb rk3399-m10-mobian-gps.dtb; do
 	fi
 done
 
-# Optional, hardware-tested performance items.  These edit the copied DTS, so
-# they must run after the board DTS files are in the source tree.
-if [ "${M10_ENABLE_HS400:-0}" = 1 ]; then
+# Verified hardware performance items (enabled by default; set to 0 to opt out).
+# These edit the copied DTS, so they must run after the board DTS files are in the source tree.
+if [ "${M10_ENABLE_HS400:-1}" = 1 ]; then
 	apply prepare_hs400.py
 fi
-if [ "${M10_ENABLE_A72_1992:-0}" = 1 ]; then
+if [ "${M10_ENABLE_A72_1992:-1}" = 1 ]; then
 	apply prepare_a72_1992.py
 fi
 

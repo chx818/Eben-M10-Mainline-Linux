@@ -1,6 +1,6 @@
 # E人E本 M10（RK3399）主线 Linux / postmarketOS 移植记录
 
-**最新状态请先阅读 [STATUS.zh-CN.md](STATUS.zh-CN.md)。**
+**最新状态请先阅读 [STATUS-pmos.zh-CN.md](STATUS-pmos.zh-CN.md)（Mobian 最新状态见 [../ADAPTATION-TODO.zh-CN.md](../ADAPTATION-TODO.zh-CN.md)）。**
 现已完成原厂完整镜像格式的真机验证，并临时将主线诊断镜像写入 recovery 进行首启测试；
 未获得主线 USB 启动证据。随后用户拔线正常启动 Android，
 已恢复原厂 recovery 并验证六个原厂启动相关分区均与备份一致。
@@ -75,7 +75,7 @@ Microsoft Windows Hardware Compatibility Publisher。驱动助手本身未签名
   因此不能把“原厂 recovery 分区没动”当成已经有救援内核。
 - `mtdparts` 偏移是原厂转换层地址，以物理 LBA 0x2000 为基准。
   **物理 LBA = parameter 偏移 + 0x2000**，全部 15 个分区已用真机 sysfs 验证。
-- 完整分区表在 [analysis/partition-layout.md](analysis/partition-layout.md)。
+- 完整分区表见开发记录 `analysis/partition-layout.md`（历史工作区目录，摘要见 [../INSTALL.zh-CN.md](../INSTALL.zh-CN.md)）。
 - 原厂是 parameter 分区布局，不要直接把通用 RK3399 整盘 GPT 镜像写到 eMMC 0。
 
 ## 移植计划与通过条件
